@@ -124,12 +124,16 @@ def ambil_video(url):
                 "player_client": ["android_vr"],
                 "player_skip": ["webpage", "configs"],
                 "skip": ["dash", "hls", "translated_subs"]}})
+            awal = time.time()
+            data["jalur"] = "ringan"
             try:
                 with yt_dlp.YoutubeDL(cepat) as ydl:
                     data["info"] = ydl.extract_info(url, download=False)
-            except Exception:
+            except Exception as e:
+                data["jalur"] = "cadangan, jalur ringan gagal: " + str(e)[:150]
                 with yt_dlp.YoutubeDL(dict(opsi, cookiesfrombrowser=COOKIES)) as ydl:
                     data["info"] = ydl.extract_info(url, download=False)
+            data["info"]["_ukur"] = (time.time() - awal, data["jalur"])
         return data["info"]
 
 
@@ -448,7 +452,7 @@ class Utama(wx.Frame):
                     "Perhatian: memakai akun di sini berisiko akun dibatasi Google, "
                     "sebaiknya pakai akun cadangan.",
                     "Masuk ke YouTube", wx.YES_NO | wx.CANCEL) as d:
-                d.SetYesNoCancelLabels("Buka YouTube untuk masuk", "Lanjut tanpa masuk", "Keluar")
+                d.SetYesNoCancelLabels("Buka halaman masuk", "Lanjut tanpa masuk", "Keluar")
                 jawab = d.ShowModal()
             if jawab == wx.ID_CANCEL:
                 self.tanpa_tanya = True
@@ -458,7 +462,8 @@ class Utama(wx.Frame):
                 self.cek_clipboard()
                 self.cek_ytdlp(diam=True)
             else:
-                webbrowser.open("https://www.youtube.com/")
+                webbrowser.open("https://accounts.google.com/ServiceLogin?service=youtube"
+                                "&continue=https%3A%2F%2Fwww.youtube.com%2F")
                 wx.MessageBox("Setelah berhasil masuk, tutup browsernya lalu pilih OK.",
                               "Masuk", wx.OK, self)
                 self.wajib_login()
@@ -744,6 +749,8 @@ class Pemutar(wx.Frame):
     def muat(self, url):
         self.url = url
         self.siap = False
+        self.diminta = time.time()
+        self.laporan = "Video belum mulai."
         self.player.stop()
         ucap("Memuat video")
 
@@ -762,6 +769,9 @@ class Pemutar(wx.Frame):
         self.player.set_media(self.instance.media_new(info["url"]))
         self.player.play()
         self.siap = True
+        ambil, jalur = info.get("_ukur", (0, "tidak diketahui"))
+        self.ukur_putar(url=self.url, mulai=time.time(), ambil=ambil,
+                        tunggu=time.time() - self.diminta, jalur=jalur)
         ucap("Memutar " + info.get("title", ""))
         # Volume baru bisa diatur setelah audio VLC benar-benar aktif
         for jeda in (500, 1500, 3000):
@@ -771,6 +781,16 @@ class Pemutar(wx.Frame):
         if i < len(self.daftar_video):
             lanjut = self.daftar_video[i]
             di_latar(lambda: ambil_video(lanjut), lambda _: None, lambda _: None)
+
+    def ukur_putar(self, url, mulai, ambil, tunggu, jalur):
+        if self.tutup_sudah or url != self.url:
+            return
+        if self.player.get_time() <= 0 and time.time() - mulai < 60:
+            wx.CallLater(100, self.ukur_putar, url, mulai, ambil, tunggu, jalur)
+            return
+        self.laporan = ("Ambil alamat %.1f detik. Menunggu alamat %.1f detik. "
+                        "VLC mulai %.1f detik. Jalur %s" % (
+                            ambil, tunggu, time.time() - mulai, jalur))
 
     def cek_selesai(self, e):
         if not self.siap or self.player.get_state() != vlc.State.Ended:
@@ -812,6 +832,11 @@ class Pemutar(wx.Frame):
             ucap("Volume %d persen" % self.volume)
         elif k == wx.WXK_SPACE:
             self.player.pause()
+        elif k == ord("I"):
+            ucap(self.laporan)
+            if wx.TheClipboard.Open():
+                wx.TheClipboard.SetData(wx.TextDataObject(self.laporan))
+                wx.TheClipboard.Close()
         elif k == ord("R") and not e.ControlDown():
             self.induk.mode = (self.induk.mode + 1) % len(MODE)
             ucap("Mode " + MODE[self.induk.mode])

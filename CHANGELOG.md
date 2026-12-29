@@ -1,3 +1,6 @@
+- Tombol masuk langsung membuka halaman login.
+- Tekan I di pemutar untuk melihat waktu muat video.
+
 Yang baru di versi ini:
 - Pemutaran dimulai lewat jalur yang lebih ringan.
 - Ukuran aplikasi diperkecil.
