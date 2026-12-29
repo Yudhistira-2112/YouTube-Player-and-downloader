@@ -1,0 +1,51 @@
+@echo off
+title Build Pemutar YouTube
+cd /d "%~dp0"
+
+set "VLC=%ProgramFiles%\VideoLAN\VLC"
+if not exist "%VLC%\libvlc.dll" (
+    echo VLC 64-bit belum ada, mencoba memasang...
+    winget install -e --id VideoLAN.VLC --architecture x64
+)
+if not exist "%VLC%\libvlc.dll" (
+    echo Pasang VLC 64-bit dari videolan.org lalu jalankan lagi file ini.
+    goto gagal
+)
+
+echo Memasang kebutuhan...
+python -m pip install --upgrade pip
+python -m pip install --upgrade "yt-dlp[default]" python-vlc pyinstaller wxPython accessible_output2
+if errorlevel 1 goto gagal
+
+if not exist ffmpeg.exe (
+    echo Mengunduh ffmpeg...
+    powershell -NoProfile -Command "$ProgressPreference='SilentlyContinue'; Invoke-WebRequest 'https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip' -OutFile ffmpeg.zip; Expand-Archive ffmpeg.zip ffmpeg_tmp -Force; Get-ChildItem ffmpeg_tmp -Recurse -Include ffmpeg.exe,ffprobe.exe | Copy-Item -Destination ."
+    if exist ffmpeg_tmp rmdir /S /Q ffmpeg_tmp
+    if exist ffmpeg.zip del /Q ffmpeg.zip
+)
+if not exist ffmpeg.exe goto gagal
+if not exist ffprobe.exe goto gagal
+
+if not exist deno.exe (
+    echo Mengunduh deno...
+    powershell -NoProfile -Command "$ProgressPreference='SilentlyContinue'; Invoke-WebRequest 'https://github.com/denoland/deno/releases/latest/download/deno-x86_64-pc-windows-msvc.zip' -OutFile deno.zip; Expand-Archive deno.zip . -Force"
+    if exist deno.zip del /Q deno.zip
+)
+if not exist deno.exe goto gagal
+
+echo Membuat file exe...
+python -m PyInstaller --noconfirm --onefile --noconsole --name PemutarYouTube --add-binary "ffmpeg.exe;." --add-binary "ffprobe.exe;." --add-binary "deno.exe;." --collect-all yt_dlp_ejs --collect-all accessible_output2 --add-binary "%VLC%\libvlc.dll;vlc" --add-binary "%VLC%\libvlccore.dll;vlc" --add-data "%VLC%\plugins;vlc\plugins" player.py
+if not exist dist\PemutarYouTube.exe goto gagal
+
+copy /Y dist\PemutarYouTube.exe PemutarYouTube.exe >nul
+rmdir /S /Q build
+rmdir /S /Q dist
+del /Q PemutarYouTube.spec
+echo Selesai. PemutarYouTube.exe ada di folder ini.
+pause
+exit /b 0
+
+:gagal
+echo Build gagal. Cek pesan error di atas.
+pause
+exit /b 1
