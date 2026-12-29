@@ -1,3 +1,7 @@
+- Perbaikan error "Requested format is not available".
+- Equalizer: menu Equalizer atau tombol E di pemutar.
+- Pilihan bahasa Indonesia dan Inggris di Pengaturan.
+- Menu Karaoke, dan tombol K untuk mengurangi vokal.
 - Radio Malaysia.
 - Login YouTube sekarang opsional.
 - Spasi memutar ulang lagu yang sudah habis.

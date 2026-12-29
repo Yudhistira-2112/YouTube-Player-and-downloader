@@ -125,8 +125,27 @@ def ambil_cadangan(url):
             "extractor_args": {"youtube": {"skip": ["dash", "hls", "translated_subs"]}}})
     try:
         return ydl.extract_info(url, download=False)
+    except Exception as e:
+        if "Requested format" not in str(e):
+            raise
+        # Format biasa tidak ada: ambil semua jenis format yang tersedia
+        opsi = {"format": "18/b[height<=720]/bv*[height<=720]+ba/b/bv*+ba/ba",
+                "quiet": True, "noplaylist": True, "cookiesfrombrowser": COOKIES}
+        with yt_dlp.YoutubeDL(opsi) as lengkap:
+            return lengkap.extract_info(url, download=False)
     finally:
         _siap_pakai.append(ydl)
+
+
+def buat_media(instance, info):
+    bagian = info.get("requested_formats")
+    if not bagian:
+        return instance.media_new(info["url"])
+    # Gambar dan suara terpisah: gabungkan di VLC
+    media = instance.media_new(bagian[0]["url"])
+    for lain in bagian[1:]:
+        media.add_option(":input-slave=" + lain["url"])
+    return media
 
 
 def ambil_video(url):
@@ -214,7 +233,7 @@ def pasang_ytdlp(data):
         with urllib.request.urlopen(berkas["url"], timeout=60) as r:
             isi = r.read()
         if hashlib.sha256(isi).hexdigest() != berkas["digests"]["sha256"]:
-            raise IOError("File update rusak, coba lagi.")
+            raise IOError(T("File update rusak, coba lagi."))
         zipfile.ZipFile(io.BytesIO(isi)).extractall(sementara)
     shutil.rmtree(FOLDER_YTDLP, ignore_errors=True)
     os.replace(sementara, FOLDER_YTDLP)
@@ -243,7 +262,7 @@ def ambil_radio(negara):
         except Exception:
             continue
     else:
-        raise IOError("Daftar radio tidak bisa diambil, coba lagi nanti.")
+        raise IOError(T("Daftar radio tidak bisa diambil, coba lagi nanti."))
     isi = _daftar_radio[negara]
     for x in data:
         url = x.get("url_resolved") or x.get("url")
@@ -262,7 +281,7 @@ BERKAS_ATUR = os.path.join(FOLDER_DATA, "pengaturan.json")
 ATUR = {"folder": os.path.join(os.path.expanduser("~"), "Downloads"), "tanya_folder": True,
         "format": "Audio MP3", "mp3": "320 kbps", "video": "720p", "mode": "Normal",
         "volume": 80, "lompat": 10, "langkah_volume": 10, "sambutan": True,
-        "konfirmasi": True, "clipboard": True, "cek_update": True, "login": False}
+        "konfirmasi": True, "bahasa": "Indonesia", "clipboard": True, "cek_update": True, "login": False}
 try:
     with open(BERKAS_ATUR, encoding="utf-8") as f:
         ATUR.update(json.load(f))
@@ -276,21 +295,29 @@ def simpan_atur():
         json.dump(ATUR, f, indent=2)
 
 
+EN = {"Video ini tidak menyediakan format yang bisa diputar atau diunduh. Coba Update yt-dlp di menu, atau pilih video lain.": "This video has no playable or downloadable format. Try Update yt-dlp in the menu, or pick another video.", 'Ulang 1 lagu': 'Repeat one', 'Acak': 'Shuffle', 'Putar otomatis': 'Autoplay', 'Saran dan masukan': 'Suggestion', 'Kritik dan saran': 'Criticism', 'Lainnya': 'Other', 'Format download bawaan': 'Default download format', 'Kualitas MP3 bawaan': 'Default MP3 quality', 'Kualitas video bawaan': 'Default video quality', 'Tanya folder setiap download': 'Ask for folder on every download', 'Mode pemutaran bawaan': 'Default playback mode', 'Volume awal, persen': 'Starting volume, percent', 'Lompatan maju mundur, detik (Shift dua kali lipat)': 'Seek step, seconds (Shift doubles it)', 'Langkah volume, persen': 'Volume step, percent', 'Ucapan selamat datang': 'Welcome message', 'Konfirmasi sebelum keluar': 'Confirm before exit', 'Deteksi link dari clipboard': 'Detect links in clipboard', 'Cek pembaruan saat dibuka': 'Check for updates at startup', 'Pakai login YouTube dari browser (opsional)': 'Use YouTube login from browser (optional)', 'Bahasa aplikasi (buka ulang aplikasi)': 'App language (restart the app)', 'Cari video': 'Search videos', 'Cari channel': 'Search channels', 'Cari playlist': 'Search playlists', 'Buka link': 'Open link', 'Dengar radio Indonesia': 'Indonesian radio', 'Dengar radio Malaysia': 'Malaysian radio', 'Pengaturan': 'Settings', 'Masuk akun YouTube (opsional)': 'Sign in to YouTube (optional)', 'Kirim umpan balik ke developer': 'Send feedback to developer', 'Cek pembaruan': 'Check for updates', 'Update yt-dlp': 'Update yt-dlp', 'Keluar': 'Exit', 'Video belum mulai.': 'Video has not started.', 'Daftar radio tidak bisa diambil, coba lagi nanti.': 'Could not get the radio list, try again later.', '(tanpa judul)': '(no title)', 'Gagal': 'Failed', 'Memuat': 'Loading', 'Memeriksa akun YouTube': 'Checking YouTube account', 'Pengaturan disimpan': 'Settings saved', 'Isi link': 'Link contents', 'Radio ': 'Radio ', 'Memuat daftar radio': 'Loading radio list', 'Batal': 'Cancel', 'Mengunduh pembaruan. Tekan spasi untuk mendengar progres.': 'Downloading update. Press space to hear progress.', 'Pembaruan dibatalkan': 'Update cancelled', 'Memuat video': 'Loading video', 'File update rusak, coba lagi.': 'Update file is damaged, try again.', 'Pemutar YouTube': 'YouTube Player', 'Menu utama': 'Main menu', 'Selamat datang di Pemutar YouTube': 'Welcome to YouTube Player', 'Versi %s tersedia, ukuran %d MB': 'Version %s is available, size %d MB', 'Yakin ingin menutup aplikasi?': 'Are you sure you want to close the app?', 'Konfirmasi': 'Confirm', 'Terima kasih sudah memakai Pemutar YouTube': 'Thank you for using YouTube Player', 'Setelah berhasil masuk, tutup browsernya lalu pilih OK.': 'After signing in, close the browser and choose OK.', 'Masuk': 'Sign in', 'Simpan': 'Save', 'yt-dlp %s tersedia, yang dipakai %s. Update sekarang?': 'yt-dlp %s is available, you have %s. Update now?', 'Mengunduh yt-dlp, tunggu': 'Downloading yt-dlp, please wait', 'Link terdeteksi': 'Link detected', 'Kategori': 'Category', 'Nama (boleh kosong)': 'Name (optional)', 'Pesan': 'Message', 'Kirim lewat WhatsApp': 'Send via WhatsApp', 'Pilih daerah': 'Choose region', 'Mulai download ': 'Starting download ', 'Mengunduh pembaruan': 'Downloading update', 'Unduhan selesai, aplikasi akan dibuka ulang': 'Download complete, the app will restart', '%d persen, %d dari %d MB': '%d percent, %d of %d MB', 'Jendela pemutar': 'Player window', 'Memutar ': 'Playing ', 'Updater hanya aktif pada versi dari GitHub': 'The updater only works in the GitHub build', 'Catatan perubahan tidak tersedia.': 'Change log not available.', 'Perbarui sekarang': 'Update now', 'Nanti saja': 'Later', 'Kata kunci ': 'Keyword ', 'Tempel link YouTube': 'Paste a YouTube link', 'Tidak ada hasil': 'No results', '%d hasil. %s': '%d results. %s', 'Akun YouTube': 'YouTube account', 'Link YouTube terdeteksi di clipboard. Buka sekarang?\n': 'A YouTube link was found in the clipboard. Open it?\n', 'Umpan balik': 'Feedback', 'Membuka WhatsApp. Tekan kirim di WhatsApp.': 'Opening WhatsApp. Press send in WhatsApp.', 'Cari radio (nama atau kota)': 'Search radio (name or city)', 'Daftar lengkap radio': 'All radio stations', 'Pilih kota atau daerah': 'Choose city or region', 'Daftar radio': 'Radio list', 'Tidak ditemukan': 'Not found', '%d pilihan. %s': '%d choices. %s', 'Simpan hasil di folder': 'Save to folder', 'Unduhan tidak lengkap, coba lagi.': 'Download incomplete, try again.', 'Tidak tersedia untuk radio': 'Not available for radio', ', %d menit %d detik': ', %d minutes %d seconds', 'Sudah versi terbaru': 'Already up to date', 'Hasil ': 'Results ', 'Folder download: ': 'Download folder: ', 'Folder download': 'Download folder', 'yt-dlp sudah versi terbaru': 'yt-dlp is up to date', 'Selesai. Tutup lalu buka lagi aplikasinya.': 'Done. Close and reopen the app.', 'Pesan belum diisi.': 'The message is empty.', 'Nama radio atau kota': 'Radio name or city', 'Kualitas': 'Quality', 'Download selesai, disimpan di ': 'Download complete, saved to ', 'Pilih video dulu': 'Select a video first', 'Login terbaca dari browser ': 'Login found in browser ', 'Siaran terputus': 'Stream disconnected', 'Video selesai': 'Video finished', '%s %d detik': '%s %d seconds', 'Volume %d persen': 'Volume %d percent', 'Maju': 'Forward', 'Mundur': 'Back', 'Memutar ulang': 'Replaying', 'Mode ': 'Mode ', 'Judul lagu untuk karaoke': 'Song title for karaoke', '%d Hz, desibel': '%d Hz, decibels', 'Vokal dikurangi': 'Vocals reduced', 'Vokal normal': 'Vocals normal', 'Login belum terbaca. Login bersifat opsional, aplikasi tetap bisa dipakai tanpa akun. Chrome dan Edge sering mengunci data login, Firefox biasanya bisa dibaca. Sebaiknya pakai akun cadangan, karena akun bisa dibatasi Google.\n\nBuka halaman masuk?': 'Login could not be read. Signing in is optional, the app works without an account. Chrome and Edge often lock login data, Firefox can usually be read. A spare account is safer, because Google may restrict the account.\n\nOpen the sign-in page?'}
+
+
+def T(teks):
+    return EN.get(teks, teks) if ATUR["bahasa"] == "English" else teks
+
+
 # nama setelan, label, pilihan (None = centang)
 SETELAN = [
-    ("format", "Format download bawaan", ["Audio MP3", "Video MP4"]),
-    ("mp3", "Kualitas MP3 bawaan", KUALITAS["Audio MP3"]),
-    ("video", "Kualitas video bawaan", KUALITAS["Video MP4"]),
-    ("tanya_folder", "Tanya folder setiap download", None),
-    ("mode", "Mode pemutaran bawaan", MODE),
-    ("volume", "Volume awal, persen", [20, 40, 60, 80, 100]),
-    ("lompat", "Lompatan maju mundur, detik (Shift dua kali lipat)", [5, 10, 15, 30]),
-    ("langkah_volume", "Langkah volume, persen", [2, 5, 10, 20]),
-    ("sambutan", "Ucapan selamat datang", None),
-    ("konfirmasi", "Konfirmasi sebelum keluar", None),
-    ("clipboard", "Deteksi link dari clipboard", None),
-    ("cek_update", "Cek pembaruan saat dibuka", None),
-    ("login", "Pakai login YouTube dari browser (opsional)", None),
+    ("bahasa", T("Bahasa aplikasi (buka ulang aplikasi)"), ["Indonesia", "English"]),
+    ("format", T("Format download bawaan"), ["Audio MP3", "Video MP4"]),
+    ("mp3", T("Kualitas MP3 bawaan"), KUALITAS["Audio MP3"]),
+    ("video", T("Kualitas video bawaan"), KUALITAS["Video MP4"]),
+    ("tanya_folder", T("Tanya folder setiap download"), None),
+    ("mode", T("Mode pemutaran bawaan"), MODE),
+    ("volume", T("Volume awal, persen"), [20, 40, 60, 80, 100]),
+    ("lompat", T("Lompatan maju mundur, detik (Shift dua kali lipat)"), [5, 10, 15, 30]),
+    ("langkah_volume", T("Langkah volume, persen"), [2, 5, 10, 20]),
+    ("sambutan", T("Ucapan selamat datang"), None),
+    ("konfirmasi", T("Konfirmasi sebelum keluar"), None),
+    ("clipboard", T("Deteksi link dari clipboard"), None),
+    ("cek_update", T("Cek pembaruan saat dibuka"), None),
+    ("login", T("Pakai login YouTube dari browser (opsional)"), None),
 ]
 
 
@@ -299,7 +326,7 @@ def baca_hasil(entri):
     for item in entri:
         if not item:
             continue
-        judul = item.get("title") or item.get("channel") or "(tanpa judul)"
+        judul = item.get("title") or item.get("channel") or T("(tanpa judul)")
         url = item.get("url") or item.get("webpage_url") or ""
         if url and not url.startswith("http"):
             url = "https://www.youtube.com/watch?v=" + url
@@ -310,19 +337,19 @@ def baca_hasil(entri):
         else:
             jenis, label = "video", judul
             if item.get("duration"):
-                label += ", %d menit %d detik" % divmod(int(item["duration"]), 60)
+                label += T(", %d menit %d detik") % divmod(int(item["duration"]), 60)
         hasil.append({"url": url, "jenis": jenis, "label": label})
     return hasil
 
 
-MENU = [("Cari video", "Video"), ("Cari channel", "Channel"),
-        ("Cari playlist", "Playlist"), ("Buka link", "link"), ("Dengar radio Indonesia", "radio_ID"), ("Dengar radio Malaysia", "radio_MY"),
-        ("Pengaturan", "atur"), ("Masuk akun YouTube (opsional)", "masuk"), ("Kirim umpan balik ke developer", "umpan"), ("Cek pembaruan", "update"), ("Update yt-dlp", "ytdlp"), ("Keluar", "keluar")]
+MENU = [(T("Cari video"), "Video"), (T("Cari channel"), "Channel"),
+        (T("Cari playlist"), "Playlist"), ("Karaoke", "karaoke"), ("Equalizer", "eq"), (T("Buka link"), "link"), (T("Dengar radio Indonesia"), "radio_ID"), (T("Dengar radio Malaysia"), "radio_MY"),
+        (T("Pengaturan"), "atur"), (T("Masuk akun YouTube (opsional)"), "masuk"), (T("Kirim umpan balik ke developer"), "umpan"), (T("Cek pembaruan"), "update"), (T("Update yt-dlp"), "ytdlp"), (T("Keluar"), "keluar")]
 
 
 class Utama(wx.Frame):
     def __init__(self):
-        super().__init__(None, title="Pemutar YouTube", size=(800, 600))
+        super().__init__(None, title=T("Pemutar YouTube"), size=(800, 600))
         self.folder = ATUR["folder"]
         self.tumpukan = []
         self.nomor = 0
@@ -336,7 +363,7 @@ class Utama(wx.Frame):
         self.Bind(wx.EVT_TIMER, self.siapkan_video, self.siapkan)
         self.Bind(wx.EVT_CLOSE, self.saat_tutup)
         panel = wx.Panel(self)
-        self.judul = wx.StaticText(panel, label="Menu utama")
+        self.judul = wx.StaticText(panel, label=T("Menu utama"))
         self.daftar = wx.ListBox(panel, style=wx.LB_SINGLE)
         tata = wx.BoxSizer(wx.VERTICAL)
         tata.Add(self.judul, 0, wx.ALL, 8)
@@ -345,12 +372,12 @@ class Utama(wx.Frame):
         self.Bind(wx.EVT_CHAR_HOOK, self.tombol)
         self.daftar.Bind(wx.EVT_LISTBOX_DCLICK, lambda e: self.pilih())
         self.daftar.Bind(wx.EVT_LISTBOX, self.saat_pindah)
-        self.tampil({"nama": "Menu utama", "url": None,
+        self.tampil({"nama": T("Menu utama"), "url": None,
                      "isi": [{"label": a, "jenis": b} for a, b in MENU]})
         self.Show()
         self.daftar.SetFocus()
         if ATUR["sambutan"]:
-            wx.CallLater(1000, ucap, "Selamat datang di Pemutar YouTube")
+            wx.CallLater(1000, ucap, T("Selamat datang di Pemutar YouTube"))
         if ATUR["cek_update"]:
             wx.CallLater(4000, self.cek_update, True)
         wx.CallLater(2500, self.awal)
@@ -358,7 +385,7 @@ class Utama(wx.Frame):
     def cek_update(self, diam=False):
         if not REPO or not getattr(sys, "frozen", False):
             if not diam:
-                ucap("Updater hanya aktif pada versi dari GitHub")
+                ucap(T("Updater hanya aktif pada versi dari GitHub"))
             return
 
         def cek():
@@ -371,24 +398,24 @@ class Utama(wx.Frame):
                 with urllib.request.urlopen(catatan, timeout=15) as r:
                     rilis["catatan"] = r.read().decode("utf-8-sig")
             except Exception:
-                rilis["catatan"] = "Catatan perubahan tidak tersedia."
+                rilis["catatan"] = T("Catatan perubahan tidak tersedia.")
             return rilis
 
         def selesai(rilis):
             if rilis["tag_name"] == VERSI:
                 if not diam:
-                    ucap("Sudah versi terbaru")
+                    ucap(T("Sudah versi terbaru"))
                 return
             ukuran = next((a["size"] for a in rilis["assets"]
                            if a["name"].endswith(".exe")), 0)
-            judul = "Versi %s tersedia, ukuran %d MB" % (
+            judul = T("Versi %s tersedia, ukuran %d MB") % (
                 rilis["tag_name"], round(ukuran / 1048576))
             with wx.Dialog(self, title=judul, size=(520, 420)) as d:
                 isi = wx.TextCtrl(d, value=judul + "\n\n" + rilis["catatan"],
                                   style=wx.TE_MULTILINE | wx.TE_READONLY)
                 tombol = d.CreateButtonSizer(wx.OK | wx.CANCEL)
-                d.FindWindow(wx.ID_OK).SetLabel("Perbarui sekarang")
-                d.FindWindow(wx.ID_CANCEL).SetLabel("Nanti saja")
+                d.FindWindow(wx.ID_OK).SetLabel(T("Perbarui sekarang"))
+                d.FindWindow(wx.ID_CANCEL).SetLabel(T("Nanti saja"))
                 tata = wx.BoxSizer(wx.VERTICAL)
                 tata.Add(isi, 1, wx.EXPAND | wx.ALL, 8)
                 tata.Add(tombol, 0, wx.ALL, 8)
@@ -443,7 +470,7 @@ class Utama(wx.Frame):
             if item and item["jenis"] == "video":
                 self.unduh(item["url"])
             else:
-                ucap("Pilih video dulu")
+                ucap(T("Pilih video dulu"))
         else:
             e.Skip()
 
@@ -452,7 +479,7 @@ class Utama(wx.Frame):
         return self.halaman["isi"][i] if i != wx.NOT_FOUND else None
 
     def tanya(self, pertanyaan):
-        with wx.TextEntryDialog(self, pertanyaan, "Pemutar YouTube") as d:
+        with wx.TextEntryDialog(self, pertanyaan, T("Pemutar YouTube")) as d:
             return d.GetValue().strip() if d.ShowModal() == wx.ID_OK else ""
 
     def pilih(self):
@@ -464,11 +491,17 @@ class Utama(wx.Frame):
             return
         jenis = item["jenis"]
         if jenis in ("Video", "Channel", "Playlist"):
-            kata = self.tanya("Kata kunci " + jenis.lower())
+            kata = self.tanya(T("Kata kunci ") + jenis.lower())
             if kata:
-                self.buka_daftar(url_cari(kata, jenis), "Hasil " + kata)
+                self.buka_daftar(url_cari(kata, jenis), T("Hasil ") + kata)
+        elif jenis == "karaoke":
+            kata = self.tanya(T("Judul lagu untuk karaoke"))
+            if kata:
+                self.buka_daftar(url_cari(kata + " karaoke", "Video"), "Karaoke " + kata)
+        elif jenis == "eq":
+            atur_equalizer(self, None)
         elif jenis == "link":
-            url = self.tanya("Tempel link YouTube")
+            url = self.tanya(T("Tempel link YouTube"))
             if url:
                 self.buka_url(url)
         elif jenis in ("radio_ID", "radio_MY"):
@@ -498,13 +531,16 @@ class Utama(wx.Frame):
 
     def gagal(self, pesan):
         self.memuat = False
-        ucap("Gagal")
+        ucap(T("Gagal"))
+        if "Requested format" in pesan:
+            pesan = T("Video ini tidak menyediakan format yang bisa diputar atau diunduh. "
+                      "Coba Update yt-dlp di menu, atau pilih video lain.")
         wx.MessageBox(pesan, "Error", wx.OK | wx.ICON_ERROR)
 
     def buka_daftar(self, url, nama):
         self.nomor += 1
         nomor = self.nomor
-        ucap("Memuat")
+        ucap(T("Memuat"))
 
         def selesai(info):
             if nomor != self.nomor:
@@ -514,13 +550,13 @@ class Utama(wx.Frame):
                 return
             entri = list(info["entries"])
             if not entri:
-                ucap("Tidak ada hasil")
+                ucap(T("Tidak ada hasil"))
                 return
             self.tumpukan.append((self.halaman, max(self.daftar.GetSelection(), 0)))
             self.tampil({"nama": nama, "url": url, "isi": baca_hasil(entri),
                          "posisi": 1 + UKURAN_HALAMAN,
                          "habis": len(entri) < UKURAN_HALAMAN})
-            ucap("%d hasil. %s" % (len(self.halaman["isi"]), self.daftar.GetStringSelection()))
+            ucap(T("%d hasil. %s") % (len(self.halaman["isi"]), self.daftar.GetStringSelection()))
 
         di_latar(lambda: ambil_daftar(url), selesai, self.gagal)
 
@@ -531,12 +567,12 @@ class Utama(wx.Frame):
 
     def saat_tutup(self, e):
         if ATUR["konfirmasi"] and not self.tanpa_tanya and e.CanVeto():
-            jawab = wx.MessageBox("Yakin ingin menutup aplikasi?", "Konfirmasi",
+            jawab = wx.MessageBox(T("Yakin ingin menutup aplikasi?"), T("Konfirmasi"),
                                   wx.YES_NO | wx.NO_DEFAULT | wx.ICON_QUESTION, self)
             if jawab != wx.YES:
                 e.Veto()
                 return
-            ucap("Terima kasih sudah memakai Pemutar YouTube")
+            ucap(T("Terima kasih sudah memakai Pemutar YouTube"))
             self.Hide()
             wx.CallLater(2500, self.Destroy)
         else:
@@ -550,33 +586,33 @@ class Utama(wx.Frame):
             di_latar(sudah_login, lambda ada: None, lambda p: None)
 
     def masuk_akun(self):
-        ucap("Memeriksa akun YouTube")
+        ucap(T("Memeriksa akun YouTube"))
 
         def selesai(ada):
             if ada:
                 ATUR["login"] = True
                 simpan_atur()
                 _siap_pakai.clear()
-                wx.MessageBox("Login terbaca dari browser " + COOKIES[0] + ".",
-                              "Akun YouTube", wx.OK, self)
+                wx.MessageBox(T("Login terbaca dari browser ") + COOKIES[0] + ".",
+                              T("Akun YouTube"), wx.OK, self)
                 return
-            tanya = ("Login belum terbaca. Login bersifat opsional, aplikasi tetap bisa "
+            tanya = (T(("Login belum terbaca. Login bersifat opsional, aplikasi tetap bisa "
                      "dipakai tanpa akun. Chrome dan Edge sering mengunci data login, "
                      "Firefox biasanya bisa dibaca. Sebaiknya pakai akun cadangan, "
-                     "karena akun bisa dibatasi Google.\n\nBuka halaman masuk?")
+                     "karena akun bisa dibatasi Google.\n\nBuka halaman masuk?")))
             if wx.MessageBox(tanya, "Akun YouTube", wx.YES_NO | wx.NO_DEFAULT, self) != wx.YES:
                 return
             webbrowser.open("https://accounts.google.com/ServiceLogin?service=youtube"
                             "&continue=https%3A%2F%2Fwww.youtube.com%2F")
-            wx.MessageBox("Setelah berhasil masuk, tutup browsernya lalu pilih OK.",
-                          "Masuk", wx.OK, self)
+            wx.MessageBox(T("Setelah berhasil masuk, tutup browsernya lalu pilih OK."),
+                          T("Masuk"), wx.OK, self)
             self.masuk_akun()
 
         di_latar(sudah_login, selesai, self.gagal)
 
     def pengaturan(self):
         global COOKIES
-        with wx.Dialog(self, title="Pengaturan") as d:
+        with wx.Dialog(self, title=T("Pengaturan")) as d:
             tata = wx.BoxSizer(wx.VERTICAL)
             kontrol = {}
             for kunci, label, pilihan in SETELAN:
@@ -585,23 +621,23 @@ class Utama(wx.Frame):
                     k.SetValue(bool(ATUR[kunci]))
                 else:
                     tata.Add(wx.StaticText(d, label=label), 0, wx.LEFT | wx.TOP, 6)
-                    k = wx.ComboBox(d, choices=[str(p) for p in pilihan], style=wx.CB_READONLY)
-                    k.SetStringSelection(str(ATUR[kunci]))
+                    k = wx.ComboBox(d, choices=[T(str(p)) for p in pilihan], style=wx.CB_READONLY)
+                    k.SetStringSelection(T(str(ATUR[kunci])))
                 tata.Add(k, 0, wx.EXPAND | wx.ALL, 4)
                 kontrol[kunci] = (k, pilihan)
-            folder = wx.Button(d, label="Folder download: " + ATUR["folder"])
+            folder = wx.Button(d, label=T("Folder download: ") + ATUR["folder"])
             tata.Add(folder, 0, wx.EXPAND | wx.ALL, 4)
             baru = [ATUR["folder"]]
 
             def ganti(e):
-                with wx.DirDialog(d, "Folder download", baru[0]) as f:
+                with wx.DirDialog(d, T("Folder download"), baru[0]) as f:
                     if f.ShowModal() == wx.ID_OK:
                         baru[0] = f.GetPath()
-                        folder.SetLabel("Folder download: " + baru[0])
+                        folder.SetLabel(T("Folder download: ") + baru[0])
 
             folder.Bind(wx.EVT_BUTTON, ganti)
-            simpan = wx.Button(d, wx.ID_OK, "Simpan")
-            batal = wx.Button(d, wx.ID_CANCEL, "Batal")
+            simpan = wx.Button(d, wx.ID_OK, T("Simpan"))
+            batal = wx.Button(d, wx.ID_CANCEL, T("Batal"))
             baris = wx.BoxSizer(wx.HORIZONTAL)
             baris.Add(simpan, 0, wx.ALL, 4)
             baris.Add(batal, 0, wx.ALL, 4)
@@ -626,21 +662,21 @@ class Utama(wx.Frame):
             COOKIES = None
         elif not COOKIES:
             self.masuk_akun()
-        ucap("Pengaturan disimpan")
+        ucap(T("Pengaturan disimpan"))
 
     def cek_ytdlp(self, diam=False):
         def selesai(data):
             baru = data["info"]["version"]
             if versi_angka(baru) <= versi_angka(VERSI_YTDLP):
                 if not diam:
-                    ucap("yt-dlp sudah versi terbaru")
+                    ucap(T("yt-dlp sudah versi terbaru"))
                 return
-            tanya = "yt-dlp %s tersedia, yang dipakai %s. Update sekarang?" % (baru, VERSI_YTDLP)
+            tanya = T("yt-dlp %s tersedia, yang dipakai %s. Update sekarang?") % (baru, VERSI_YTDLP)
             if wx.MessageBox(tanya, "Update yt-dlp", wx.YES_NO, self) != wx.YES:
                 return
-            ucap("Mengunduh yt-dlp, tunggu")
+            ucap(T("Mengunduh yt-dlp, tunggu"))
             di_latar(lambda: pasang_ytdlp(data), lambda _: wx.MessageBox(
-                "Selesai. Tutup lalu buka lagi aplikasinya.", "Update yt-dlp",
+                T("Selesai. Tutup lalu buka lagi aplikasinya."), T("Update yt-dlp"),
                 wx.OK, self), self.gagal)
 
         di_latar(lambda: baca_pypi("yt-dlp"), selesai,
@@ -679,10 +715,10 @@ class Utama(wx.Frame):
         if any(x in bagian for x in ("/@", "/channel/", "/c/", "/user/")):
             if not bagian.endswith(("/videos", "/playlists", "/shorts", "/streams")):
                 url = bagian + "/videos"
-        self.buka_daftar(url, "Isi link")
+        self.buka_daftar(url, T("Isi link"))
 
     def umpan_balik(self):
-        with wx.Dialog(self, title="Umpan balik", size=(480, 420)) as d:
+        with wx.Dialog(self, title=T("Umpan balik"), size=(480, 420)) as d:
             tata = wx.BoxSizer(wx.VERTICAL)
 
             def tambah(label, buat, besar=0):
@@ -691,17 +727,17 @@ class Utama(wx.Frame):
                 tata.Add(kontrol, besar, wx.EXPAND | wx.ALL, 8)
                 return kontrol
 
-            kategori = tambah("Kategori", lambda: wx.Choice(d, choices=KATEGORI))
+            kategori = tambah(T("Kategori"), lambda: wx.Choice(d, choices=[T(x) for x in KATEGORI]))
             kategori.SetSelection(0)
-            nama = tambah("Nama (boleh kosong)", lambda: wx.TextCtrl(d))
-            pesan = tambah("Pesan", lambda: wx.TextCtrl(d, style=wx.TE_MULTILINE), 1)
+            nama = tambah(T("Nama (boleh kosong)"), lambda: wx.TextCtrl(d))
+            pesan = tambah(T("Pesan"), lambda: wx.TextCtrl(d, style=wx.TE_MULTILINE), 1)
             tata.Add(d.CreateButtonSizer(wx.OK | wx.CANCEL), 0, wx.ALL, 8)
-            d.FindWindow(wx.ID_OK).SetLabel("Kirim lewat WhatsApp")
+            d.FindWindow(wx.ID_OK).SetLabel(T("Kirim lewat WhatsApp"))
             d.SetSizer(tata)
             kategori.SetFocus()
             while d.ShowModal() == wx.ID_OK:
                 if not pesan.GetValue().strip():
-                    wx.MessageBox("Pesan belum diisi.", "Umpan balik", wx.OK, d)
+                    wx.MessageBox(T("Pesan belum diisi."), T("Umpan balik"), wx.OK, d)
                     pesan.SetFocus()
                     continue
                 teks = "Kategori: %s\nNama: %s\nVersi: %s\n\n%s" % (
@@ -709,7 +745,7 @@ class Utama(wx.Frame):
                     VERSI, pesan.GetValue().strip())
                 webbrowser.open("https://wa.me/%s?text=%s" % (
                     NOMOR_WA, urllib.parse.quote(teks)))
-                ucap("Membuka WhatsApp. Tekan kirim di WhatsApp.")
+                ucap(T("Membuka WhatsApp. Tekan kirim di WhatsApp."))
                 break
 
     def halaman_baru(self, nama, isi):
@@ -719,22 +755,22 @@ class Utama(wx.Frame):
     def buka_radio(self, negara):
         self.nomor += 1
         self.negara = negara
-        judul = "Radio " + NEGARA[negara]
+        judul = T("Radio ") + NEGARA[negara]
         self.halaman_baru(judul, [
-            {"label": "Cari radio (nama atau kota)", "jenis": "radio_cari"},
-            {"label": "Daftar lengkap radio", "jenis": "radio_semua"},
-            {"label": "Pilih kota atau daerah", "jenis": "radio_daerah"}])
+            {"label": T("Cari radio (nama atau kota)"), "jenis": "radio_cari"},
+            {"label": T("Daftar lengkap radio"), "jenis": "radio_semua"},
+            {"label": T("Pilih kota atau daerah"), "jenis": "radio_daerah"}])
         ucap(judul)
 
     def pilih_radio(self, jenis, daerah=None):
         kata = ""
         if jenis == "radio_cari":
-            kata = self.tanya("Nama radio atau kota").lower()
+            kata = self.tanya(T("Nama radio atau kota")).lower()
             if not kata:
                 return
         self.nomor += 1
         nomor = self.nomor
-        ucap("Memuat daftar radio")
+        ucap(T("Memuat daftar radio"))
 
         def selesai(semua):
             if nomor != self.nomor:
@@ -742,18 +778,18 @@ class Utama(wx.Frame):
             if jenis == "radio_daerah":
                 nama = sorted({x["daerah"] for x in semua if x["daerah"]}, key=str.lower)
                 isi = [{"label": n, "jenis": "daerah"} for n in nama]
-                judul = "Pilih daerah"
+                judul = T("Pilih daerah")
             elif jenis == "daerah":
                 isi = [x for x in semua if x["daerah"] == daerah]
-                judul = "Radio " + daerah
+                judul = T("Radio ") + daerah
             else:
                 isi = [x for x in semua if kata in x["cari"]]
-                judul = "Daftar radio"
+                judul = T("Daftar radio")
             if not isi:
-                ucap("Tidak ditemukan")
+                ucap(T("Tidak ditemukan"))
                 return
             self.halaman_baru(judul, isi)
-            ucap("%d pilihan. %s" % (len(isi), isi[0]["label"]))
+            ucap(T("%d pilihan. %s") % (len(isi), isi[0]["label"]))
 
         negara = self.negara
         di_latar(lambda: ambil_radio(negara), selesai, self.gagal)
@@ -795,7 +831,7 @@ class Utama(wx.Frame):
             tata.Add(wx.StaticText(d, label="Format"), 0, wx.ALL, 8)
             jenis = wx.ComboBox(d, choices=list(KUALITAS), style=wx.CB_READONLY)
             tata.Add(jenis, 0, wx.EXPAND | wx.ALL, 8)
-            tata.Add(wx.StaticText(d, label="Kualitas"), 0, wx.ALL, 8)
+            tata.Add(wx.StaticText(d, label=T("Kualitas")), 0, wx.ALL, 8)
             mutu = wx.ComboBox(d, style=wx.CB_READONLY)
             tata.Add(mutu, 0, wx.EXPAND | wx.ALL, 8)
             tata.Add(d.CreateButtonSizer(wx.OK | wx.CANCEL), 0, wx.ALL, 8)
@@ -824,7 +860,7 @@ class Utama(wx.Frame):
             return
         jenis, mutu = pilihan
         if ATUR["tanya_folder"]:
-            with wx.DirDialog(induk, "Simpan hasil di folder", self.folder) as d:
+            with wx.DirDialog(induk, T("Simpan hasil di folder"), self.folder) as d:
                 if d.ShowModal() != wx.ID_OK:
                     return
                 self.folder = d.GetPath()
@@ -840,26 +876,26 @@ class Utama(wx.Frame):
                                        "preferredquality": angka}]
         else:
             opsi["format"] = ("bv*[height<=%s][ext=mp4]+ba[ext=m4a]/"
-                              "bv*[height<=%s]+ba/b[height<=%s]/b" % (angka, angka, angka))
+                              "bv*[height<=%s]+ba/b[height<=%s]/b/bv*+ba" % (angka, angka, angka))
             opsi["merge_output_format"] = "mp4"
 
         def kerja():
             with yt_dlp.YoutubeDL(opsi) as ydl:
                 ydl.download([url])
 
-        ucap("Mulai download " + mutu)
-        di_latar(kerja, lambda _: ucap("Download selesai, disimpan di " + self.folder),
+        ucap(T("Mulai download ") + mutu)
+        di_latar(kerja, lambda _: ucap(T("Download selesai, disimpan di ") + self.folder),
                  self.gagal)
 
 
 class ProgresUpdate(wx.Dialog):
     def __init__(self, induk, alamat, tujuan, ukuran, selesai):
-        super().__init__(induk, title="Mengunduh pembaruan", size=(460, 200))
+        super().__init__(induk, title=T("Mengunduh pembaruan"), size=(460, 200))
         self.induk = induk
         self.batal = False
         self.teks = wx.TextCtrl(self, style=wx.TE_READONLY)
         self.batang = wx.Gauge(self, range=100)
-        tombol = wx.Button(self, wx.ID_CANCEL, "Batal")
+        tombol = wx.Button(self, wx.ID_CANCEL, T("Batal"))
         tata = wx.BoxSizer(wx.VERTICAL)
         for isi in (self.teks, self.batang, tombol):
             tata.Add(isi, 0, wx.EXPAND | wx.ALL, 8)
@@ -871,7 +907,7 @@ class ProgresUpdate(wx.Dialog):
         induk.Disable()
         self.Show()
         self.teks.SetFocus()
-        ucap("Mengunduh pembaruan. Tekan spasi untuk mendengar progres.")
+        ucap(T("Mengunduh pembaruan. Tekan spasi untuk mendengar progres."))
 
         def kerja():
             diterima = 0
@@ -888,7 +924,7 @@ class ProgresUpdate(wx.Dialog):
                         persen_lama = persen
                         wx.CallAfter(self.perbarui, diterima, ukuran)
             if not self.batal and diterima != ukuran:
-                raise IOError("Unduhan tidak lengkap, coba lagi.")
+                raise IOError(T("Unduhan tidak lengkap, coba lagi."))
 
         def beres(_):
             if self.batal:
@@ -896,7 +932,7 @@ class ProgresUpdate(wx.Dialog):
                     os.remove(tujuan)
                 return
             self.tutup()
-            ucap("Unduhan selesai, aplikasi akan dibuka ulang")
+            ucap(T("Unduhan selesai, aplikasi akan dibuka ulang"))
             selesai()
 
         def gagal(pesan):
@@ -909,7 +945,7 @@ class ProgresUpdate(wx.Dialog):
     def perbarui(self, diterima, ukuran):
         persen = min(100, diterima * 100 // ukuran)
         self.batang.SetValue(persen)
-        self.teks.SetValue("%d persen, %d dari %d MB" % (
+        self.teks.SetValue(T("%d persen, %d dari %d MB") % (
             persen, diterima // 1048576, round(ukuran / 1048576)))
 
     def tombol_ditekan(self, e):
@@ -923,7 +959,7 @@ class ProgresUpdate(wx.Dialog):
     def batalkan(self):
         self.batal = True
         self.tutup()
-        ucap("Pembaruan dibatalkan")
+        ucap(T("Pembaruan dibatalkan"))
 
     def tutup(self):
         self.induk.Enable()
@@ -931,15 +967,64 @@ class ProgresUpdate(wx.Dialog):
         self.Destroy()
 
 
+def pasang_equalizer(player, nilai):
+    eq = vlc.libvlc_audio_equalizer_new()
+    for pita, amp in enumerate(nilai):
+        vlc.libvlc_audio_equalizer_set_amp_at_index(eq, float(amp), pita)
+    player.set_equalizer(eq)
+
+
+def atur_equalizer(induk, player):
+    with wx.Dialog(induk, title="Equalizer") as d:
+        tata = wx.BoxSizer(wx.VERTICAL)
+        jumlah = vlc.libvlc_audio_equalizer_get_preset_count()
+        nama = [vlc.libvlc_audio_equalizer_get_preset_name(i).decode() for i in range(jumlah)]
+        tata.Add(wx.StaticText(d, label="Preset"), 0, wx.ALL, 4)
+        preset = wx.ComboBox(d, choices=nama, style=wx.CB_READONLY)
+        tata.Add(preset, 0, wx.EXPAND | wx.ALL, 4)
+        lama = ATUR.get("eq") or [0] * 10
+        geser = []
+        for pita in range(10):
+            hz = vlc.libvlc_audio_equalizer_get_band_frequency(pita)
+            label = T("%d Hz, desibel") % hz
+            tata.Add(wx.StaticText(d, label=label), 0, wx.LEFT, 4)
+            g = wx.Slider(d, value=int(lama[pita]), minValue=-20, maxValue=20, name=label)
+            tata.Add(g, 0, wx.EXPAND | wx.ALL, 2)
+            geser.append(g)
+
+        def terapkan(e=None):
+            if player:
+                pasang_equalizer(player, [g.GetValue() for g in geser])
+
+        def pilih_preset(e):
+            eq = vlc.libvlc_audio_equalizer_new_from_preset(preset.GetSelection())
+            for pita, g in enumerate(geser):
+                g.SetValue(round(vlc.libvlc_audio_equalizer_get_amp_at_index(eq, pita)))
+            terapkan()
+
+        preset.Bind(wx.EVT_COMBOBOX, pilih_preset)
+        for g in geser:
+            g.Bind(wx.EVT_SLIDER, terapkan)
+        tata.Add(d.CreateButtonSizer(wx.OK | wx.CANCEL), 0, wx.ALL, 4)
+        d.SetSizerAndFit(tata)
+        preset.SetFocus()
+        if d.ShowModal() == wx.ID_OK:
+            ATUR["eq"] = [g.GetValue() for g in geser]
+            simpan_atur()
+        if player:
+            pasang_equalizer(player, ATUR.get("eq") or [0] * 10)
+
+
 class Pemutar(wx.Frame):
     def __init__(self, induk, url, daftar):
-        super().__init__(induk, title="Jendela pemutar", size=(900, 560))
+        super().__init__(induk, title=T("Jendela pemutar"), size=(900, 560))
         self.induk = induk
         self.url = url
         self.daftar_video = daftar
         self.volume = ATUR["volume"]
         self.tutup_sudah = False
         self.siap = False
+        self.vokal_dikurangi = False
         self.instance = vlc.Instance("--network-caching=150")
         self.player = self.instance.media_player_new()
         self.layar = wx.Panel(self, style=wx.WANTS_CHARS)
@@ -959,12 +1044,12 @@ class Pemutar(wx.Frame):
         self.url = url
         self.siap = False
         self.diminta = time.time()
-        self.laporan = "Video belum mulai."
+        self.laporan = T("Video belum mulai.")
         self.player.stop()
         if url in RADIO:
             self.mulai({"url": url, "title": RADIO[url]})
             return
-        ucap("Memuat video")
+        ucap(T("Memuat video"))
 
         def selesai(info):
             if not self.tutup_sudah and url == self.url:
@@ -977,14 +1062,17 @@ class Pemutar(wx.Frame):
         di_latar(lambda: ambil_video(url), selesai, gagal)
 
     def mulai(self, info):
-        self.SetTitle(info.get("title", "Jendela pemutar"))
-        self.player.set_media(self.instance.media_new(info["url"]))
+        self.SetTitle(info.get("title", T("Jendela pemutar")))
+        self.info = info
+        self.player.set_media(buat_media(self.instance, info))
         self.player.play()
+        if ATUR.get("eq"):
+            pasang_equalizer(self.player, ATUR["eq"])
         self.siap = True
         ambil, jalur = info.get("_ukur", (0, "tidak diketahui"))
         self.ukur_putar(url=self.url, mulai=time.time(), ambil=ambil,
                         tunggu=time.time() - self.diminta, jalur=jalur)
-        ucap("Memutar " + info.get("title", ""))
+        ucap(T("Memutar ") + info.get("title", ""))
         # Volume baru bisa diatur setelah audio VLC benar-benar aktif
         for jeda in (500, 1500, 3000):
             wx.CallLater(jeda, self.pastikan_suara)
@@ -1017,7 +1105,29 @@ class Pemutar(wx.Frame):
         elif mode == "Putar otomatis" and i + 1 < len(self.daftar_video):
             self.muat(self.daftar_video[i + 1])
         else:
-            ucap("Siaran terputus" if self.url in RADIO else "Video selesai")
+            ucap(T("Siaran terputus") if self.url in RADIO else T("Video selesai"))
+
+    def ganti_vokal(self):
+        media = self.player.get_media()
+        if not media:
+            return
+        posisi = self.player.get_time()
+        self.vokal_dikurangi = not self.vokal_dikurangi
+        self.player.stop()
+        self.player.release()
+        opsi = ["--network-caching=150"]
+        if self.vokal_dikurangi:
+            opsi.append("--audio-filter=karaoke")
+        self.instance = vlc.Instance(*opsi)
+        self.player = self.instance.media_player_new()
+        self.player.set_hwnd(self.layar.GetHandle())
+        self.player.set_media(buat_media(self.instance, self.info))
+        self.player.play()
+        if ATUR.get("eq"):
+            pasang_equalizer(self.player, ATUR["eq"])
+        wx.CallLater(800, self.player.set_time, max(0, posisi))
+        wx.CallLater(800, self.pastikan_suara)
+        ucap(T("Vokal dikurangi") if self.vokal_dikurangi else T("Vokal normal"))
 
     def pastikan_suara(self):
         if not self.tutup_sudah:
@@ -1034,27 +1144,31 @@ class Pemutar(wx.Frame):
             self.Close()
         elif self.url in RADIO and (k in (wx.WXK_LEFT, wx.WXK_RIGHT)
                                     or k == ord("D") and e.ControlDown()):
-            ucap("Tidak tersedia untuk radio")
+            ucap(T("Tidak tersedia untuk radio"))
         elif k in (wx.WXK_LEFT, wx.WXK_RIGHT):
             detik = ATUR["lompat"] * (2 if e.ShiftDown() else 1)
             if k == wx.WXK_LEFT:
                 detik = -detik
             self.player.set_time(max(0, self.player.get_time() + detik * 1000))
-            ucap("%s %d detik" % ("Maju" if detik > 0 else "Mundur", abs(detik)))
+            ucap(T("%s %d detik") % (T("Maju") if detik > 0 else T("Mundur"), abs(detik)))
         elif k in (wx.WXK_UP, wx.WXK_DOWN):
             self.volume = min(100, max(0, self.volume + (1 if k == wx.WXK_UP else -1) * ATUR["langkah_volume"]))
             self.player.audio_set_volume(self.volume)
-            ucap("Volume %d persen" % self.volume)
+            ucap(T("Volume %d persen") % self.volume)
         elif k == wx.WXK_SPACE:
             if self.player.get_state() in (vlc.State.Ended, vlc.State.Stopped, vlc.State.Error):
                 if self.player.get_media():
-                    ucap("Memutar ulang")
+                    ucap(T("Memutar ulang"))
                     self.player.stop()
                     self.player.play()
                     self.siap = True
                     wx.CallLater(500, self.pastikan_suara)
             else:
                 self.player.pause()
+        elif k == ord("E"):
+            atur_equalizer(self, self.player)
+        elif k == ord("K"):
+            self.ganti_vokal()
         elif k == ord("I"):
             ucap(self.laporan)
             if wx.TheClipboard.Open():
@@ -1062,7 +1176,7 @@ class Pemutar(wx.Frame):
                 wx.TheClipboard.Close()
         elif k == ord("R") and not e.ControlDown():
             self.induk.mode = (self.induk.mode + 1) % len(MODE)
-            ucap("Mode " + MODE[self.induk.mode])
+            ucap(T(T("Mode ")) + T(MODE[self.induk.mode]))
         elif k == ord("D") and e.ControlDown():
             self.induk.unduh(self.url, self)
         else:
