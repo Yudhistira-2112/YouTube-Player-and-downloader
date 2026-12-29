@@ -17,8 +17,15 @@ jobs:
         run: choco install vlc -y
       - name: Tulis versi
         shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          "VERSI = 'v$env:GITHUB_RUN_NUMBER'`nREPO = '$env:GITHUB_REPOSITORY'" | Set-Content versi.py -Encoding ascii
+          $v = "v" + (Get-Content VERSI.txt -First 1).Trim()
+          gh release view $v *> $null
+          if ($LASTEXITCODE -eq 0) { $v = "$v.$env:GITHUB_RUN_NUMBER" }
+          "VERSI = '$v'`nREPO = '$env:GITHUB_REPOSITORY'" | Set-Content versi.py -Encoding ascii
+          "RILIS=$v" | Add-Content $env:GITHUB_ENV
+          exit 0
       - name: Build
         shell: cmd
         run: call "build exe.bat" < nul
@@ -26,5 +33,4 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "v$env:GITHUB_RUN_NUMBER" PemutarYouTube.exe --title "v$env:GITHUB_RUN_NUMBER" --notes "Build otomatis"
-  
+        run: gh release create "$env:RILIS" PemutarYouTube.exe --title "$env:RILIS" --notes "Build otomatis"
