@@ -111,6 +111,24 @@ _cache = {}
 _kunci = threading.Lock()
 
 
+_siap_pakai = []          # pengambil yang dipakai ulang (cookie dan data player tetap ada)
+_ringan_ditolak = False
+
+
+def ambil_cadangan(url):
+    try:
+        ydl = _siap_pakai.pop()
+    except IndexError:
+        ydl = yt_dlp.YoutubeDL({
+            "format": "18/best[ext=mp4]/best", "quiet": True, "noplaylist": True,
+            "cookiesfrombrowser": COOKIES,
+            "extractor_args": {"youtube": {"skip": ["dash", "hls", "translated_subs"]}}})
+    try:
+        return ydl.extract_info(url, download=False)
+    finally:
+        _siap_pakai.append(ydl)
+
+
 def ambil_video(url):
     # Satu video hanya diambil sekali, hasilnya disimpan 30 menit
     with _kunci:
@@ -124,15 +142,20 @@ def ambil_video(url):
                 "player_client": ["android_vr"],
                 "player_skip": ["webpage", "configs"],
                 "skip": ["dash", "hls", "translated_subs"]}})
+            global _ringan_ditolak
             awal = time.time()
-            data["jalur"] = "ringan"
-            try:
-                with yt_dlp.YoutubeDL(cepat) as ydl:
-                    data["info"] = ydl.extract_info(url, download=False)
-            except Exception as e:
-                data["jalur"] = "cadangan, jalur ringan gagal: " + str(e)[:150]
-                with yt_dlp.YoutubeDL(dict(opsi, cookiesfrombrowser=COOKIES)) as ydl:
-                    data["info"] = ydl.extract_info(url, download=False)
+            data["jalur"] = "cadangan"
+            info = None
+            if not _ringan_ditolak:
+                try:
+                    with yt_dlp.YoutubeDL(cepat) as ydl:
+                        info = ydl.extract_info(url, download=False)
+                    data["jalur"] = "ringan"
+                except Exception as e:
+                    # Sekali dikira bot, jangan dicoba lagi selama aplikasi terbuka
+                    _ringan_ditolak = "not a bot" in str(e)
+            data["info"] = info or ambil_cadangan(url)
+            data["jalur"] += ", login " + ("terbaca" if COOKIES else "tidak terbaca")
             data["info"]["_ukur"] = (time.time() - awal, data["jalur"])
         return data["info"]
 

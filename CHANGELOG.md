@@ -1,3 +1,4 @@
+- Pemuatan video dirapikan saat YouTube meminta verifikasi.
 - Tombol masuk langsung membuka halaman login.
 - Tekan I di pemutar untuk melihat waktu muat video.
 
