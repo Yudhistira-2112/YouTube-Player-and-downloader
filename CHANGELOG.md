@@ -1,3 +1,8 @@
+- Login YouTube sekarang opsional.
+- Spasi memutar ulang lagu yang sudah habis.
+- Menu Pengaturan.
+- Radio: cari, daftar lengkap, dan pilih daerah.
+- Menu baru: Dengar radio Indonesia.
 - Pemuatan video dirapikan saat YouTube meminta verifikasi.
 - Tombol masuk langsung membuka halaman login.
 - Tekan I di pemutar untuk melihat waktu muat video.
