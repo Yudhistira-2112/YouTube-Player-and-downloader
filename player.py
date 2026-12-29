@@ -225,13 +225,14 @@ SERVER_RADIO = ["de1.api.radio-browser.info", "nl1.api.radio-browser.info",
                 "at1.api.radio-browser.info", "fi1.api.radio-browser.info"]
 
 
-_daftar_radio = []
+_daftar_radio = {"ID": [], "MY": []}
+NEGARA = {"ID": "Indonesia", "MY": "Malaysia"}
 
 
-def ambil_radio():
-    if _daftar_radio:
-        return _daftar_radio
-    jalur = "/json/stations/bycountrycodeexact/ID?hidebroken=true&order=name"
+def ambil_radio(negara):
+    if _daftar_radio[negara]:
+        return _daftar_radio[negara]
+    jalur = "/json/stations/bycountrycodeexact/%s?hidebroken=true&order=name" % negara
     for server in random.sample(SERVER_RADIO, len(SERVER_RADIO)):
         try:
             minta = urllib.request.Request("https://" + server + jalur,
@@ -243,7 +244,7 @@ def ambil_radio():
             continue
     else:
         raise IOError("Daftar radio tidak bisa diambil, coba lagi nanti.")
-    isi = _daftar_radio
+    isi = _daftar_radio[negara]
     for x in data:
         url = x.get("url_resolved") or x.get("url")
         nama = (x.get("name") or "").strip()
@@ -315,7 +316,7 @@ def baca_hasil(entri):
 
 
 MENU = [("Cari video", "Video"), ("Cari channel", "Channel"),
-        ("Cari playlist", "Playlist"), ("Buka link", "link"), ("Dengar radio Indonesia", "daftar_radio"),
+        ("Cari playlist", "Playlist"), ("Buka link", "link"), ("Dengar radio Indonesia", "radio_ID"), ("Dengar radio Malaysia", "radio_MY"),
         ("Pengaturan", "atur"), ("Masuk akun YouTube (opsional)", "masuk"), ("Kirim umpan balik ke developer", "umpan"), ("Cek pembaruan", "update"), ("Update yt-dlp", "ytdlp"), ("Keluar", "keluar")]
 
 
@@ -470,8 +471,8 @@ class Utama(wx.Frame):
             url = self.tanya("Tempel link YouTube")
             if url:
                 self.buka_url(url)
-        elif jenis == "daftar_radio":
-            self.buka_radio()
+        elif jenis in ("radio_ID", "radio_MY"):
+            self.buka_radio(jenis[-2:])
         elif jenis in ("radio_cari", "radio_semua", "radio_daerah"):
             self.pilih_radio(jenis)
         elif jenis == "daerah":
@@ -715,13 +716,15 @@ class Utama(wx.Frame):
         self.tumpukan.append((self.halaman, max(self.daftar.GetSelection(), 0)))
         self.tampil({"nama": nama, "url": None, "isi": isi})
 
-    def buka_radio(self):
+    def buka_radio(self, negara):
         self.nomor += 1
-        self.halaman_baru("Radio Indonesia", [
+        self.negara = negara
+        judul = "Radio " + NEGARA[negara]
+        self.halaman_baru(judul, [
             {"label": "Cari radio (nama atau kota)", "jenis": "radio_cari"},
             {"label": "Daftar lengkap radio", "jenis": "radio_semua"},
             {"label": "Pilih kota atau daerah", "jenis": "radio_daerah"}])
-        ucap("Radio Indonesia")
+        ucap(judul)
 
     def pilih_radio(self, jenis, daerah=None):
         kata = ""
@@ -752,7 +755,8 @@ class Utama(wx.Frame):
             self.halaman_baru(judul, isi)
             ucap("%d pilihan. %s" % (len(isi), isi[0]["label"]))
 
-        di_latar(ambil_radio, selesai, self.gagal)
+        negara = self.negara
+        di_latar(lambda: ambil_radio(negara), selesai, self.gagal)
 
     def saat_pindah(self, e):
         self.siapkan.StartOnce(300)
