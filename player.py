@@ -348,8 +348,15 @@ class Pemutar(wx.Frame):
         self.SetTitle(info.get("title", "Jendela pemutar"))
         self.player.set_media(self.instance.media_new(info["url"]))
         self.player.play()
-        self.player.audio_set_volume(self.volume)
         ucap("Memutar " + info.get("title", ""))
+        # Volume baru bisa diatur setelah audio VLC benar-benar aktif
+        for jeda in (500, 1500, 3000):
+            wx.CallLater(jeda, self.pastikan_suara)
+
+    def pastikan_suara(self):
+        if not self.tutup_sudah:
+            self.player.audio_set_mute(False)
+            self.player.audio_set_volume(self.volume)
 
     def gagal(self, pesan):
         if not self.tutup_sudah:
