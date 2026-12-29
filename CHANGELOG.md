@@ -1,4 +1,10 @@
 Yang baru di versi ini:
+- Pemutaran dimulai lewat jalur yang lebih ringan.
+- Ukuran aplikasi diperkecil.
+- Menu Update yt-dlp.
+- Login YouTube mengenali browser yang dipakai, bisa dilewati jika tidak terbaca.
+
+Versi sebelumnya:
 - Link YouTube di clipboard terdeteksi otomatis.
 - Pemuatan video dipercepat.
 - Kualitas MP3 bisa dipilih, 128 sampai 320 kbps.
@@ -6,7 +12,6 @@ Yang baru di versi ini:
 - Pilihan format dan kualitas memakai combo box.
 - Mode pemutaran dengan tombol R: Normal, Ulang 1 lagu, Acak, Putar otomatis.
 
-Sebelumnya:
 - Catatan perubahan tampil sebelum memperbarui.
 - Jendela progres pembaruan, tekan Spasi untuk mendengarnya.
 - Folder penyimpanan bisa dipilih setiap download.

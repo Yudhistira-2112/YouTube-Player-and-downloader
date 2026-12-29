@@ -22,8 +22,30 @@ if getattr(sys, "_MEIPASS", None):
     os.environ["VLC_PLUGIN_PATH"] = os.path.join(folder_vlc, "plugins")
     os.add_dll_directory(folder_vlc)
 
+import shutil
+import zipfile
+import hashlib
+import io
+
+FOLDER_DATA = os.path.join(os.environ.get("LOCALAPPDATA", os.path.expanduser("~")),
+                           "PemutarYouTube")
+FOLDER_YTDLP = os.path.join(FOLDER_DATA, "ytdlp")
+
 import vlc
-import yt_dlp
+
+if os.path.isdir(FOLDER_YTDLP):
+    sys.path.insert(0, FOLDER_YTDLP)
+try:
+    import yt_dlp
+except Exception:
+    # Update rusak: buang dan kembali ke versi bawaan
+    sys.path.remove(FOLDER_YTDLP)
+    for nama in [n for n in sys.modules if n.startswith("yt_dlp")]:
+        del sys.modules[nama]
+    shutil.rmtree(FOLDER_YTDLP, ignore_errors=True)
+    import yt_dlp
+from yt_dlp.version import __version__ as VERSI_YTDLP
+from yt_dlp.cookies import extract_cookies_from_browser
 
 
 def lokasi_ffmpeg():
@@ -98,15 +120,77 @@ def ambil_video(url):
     with data["kunci"]:
         if "info" not in data:
             opsi = {"format": "18/best[ext=mp4]/best", "quiet": True, "noplaylist": True}
-            cepat = dict(opsi, extractor_args={
-                "youtube": {"skip": ["dash", "hls", "translated_subs"]}})
+            cepat = dict(opsi, extractor_args={"youtube": {
+                "player_client": ["android_vr"],
+                "player_skip": ["webpage", "configs"],
+                "skip": ["dash", "hls", "translated_subs"]}})
             try:
                 with yt_dlp.YoutubeDL(cepat) as ydl:
                     data["info"] = ydl.extract_info(url, download=False)
             except Exception:
-                with yt_dlp.YoutubeDL(opsi) as ydl:
+                with yt_dlp.YoutubeDL(dict(opsi, cookiesfrombrowser=COOKIES)) as ydl:
                     data["info"] = ydl.extract_info(url, download=False)
         return data["info"]
+
+
+COOKIES = None       # diisi setelah login ditemukan
+BROWSER = ["firefox", "chrome", "edge", "brave", "opera", "vivaldi"]
+
+
+def browser_default():
+    try:
+        import winreg
+        kunci = (r"Software\Microsoft\Windows\Shell\Associations"
+                 r"\UrlAssociations\https\UserChoice")
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, kunci) as k:
+            nama = winreg.QueryValueEx(k, "ProgId")[0].lower()
+    except Exception:
+        return ""
+    for kata, browser in (("firefox", "firefox"), ("chrome", "chrome"), ("msedge", "edge"),
+                          ("brave", "brave"), ("opera", "opera"), ("vivaldi", "vivaldi")):
+        if kata in nama:
+            return browser
+    return ""
+
+
+def sudah_login():
+    global COOKIES
+    utama = browser_default()
+    for browser in sorted(BROWSER, key=lambda x: x != utama):
+        try:
+            jar = extract_cookies_from_browser(browser)
+            if any(c.name == "LOGIN_INFO" and "youtube.com" in c.domain for c in jar):
+                COOKIES = (browser,)
+                return True
+        except Exception:
+            continue
+    return False
+
+
+def versi_angka(v):
+    return tuple(int(x) for x in v.split("."))
+
+
+def baca_pypi(nama, versi=None):
+    alamat = "https://pypi.org/pypi/%s/%sjson" % (nama, versi + "/" if versi else "")
+    with urllib.request.urlopen(alamat, timeout=20) as r:
+        return json.load(r)
+
+
+def pasang_ytdlp(data):
+    ejs = next(re.search(r"==\s*([\d.]+)", x).group(1)
+               for x in data["info"]["requires_dist"] if x.startswith("yt-dlp-ejs"))
+    sementara = FOLDER_YTDLP + "_baru"
+    shutil.rmtree(sementara, ignore_errors=True)
+    for paket in (data, baca_pypi("yt-dlp-ejs", ejs)):
+        berkas = next(u for u in paket["urls"] if u["filename"].endswith(".whl"))
+        with urllib.request.urlopen(berkas["url"], timeout=60) as r:
+            isi = r.read()
+        if hashlib.sha256(isi).hexdigest() != berkas["digests"]["sha256"]:
+            raise IOError("File update rusak, coba lagi.")
+        zipfile.ZipFile(io.BytesIO(isi)).extractall(sementara)
+    shutil.rmtree(FOLDER_YTDLP, ignore_errors=True)
+    os.replace(sementara, FOLDER_YTDLP)
 
 
 def baca_hasil(entri):
@@ -132,7 +216,7 @@ def baca_hasil(entri):
 
 MENU = [("Cari video", "Video"), ("Cari channel", "Channel"),
         ("Cari playlist", "Playlist"), ("Buka link", "link"),
-        ("Pilih folder download", "folder"), ("Kirim umpan balik ke developer", "umpan"), ("Cek pembaruan", "update"), ("Keluar", "keluar")]
+        ("Pilih folder download", "folder"), ("Kirim umpan balik ke developer", "umpan"), ("Cek pembaruan", "update"), ("Update yt-dlp", "ytdlp"), ("Keluar", "keluar")]
 
 
 class Utama(wx.Frame):
@@ -145,6 +229,7 @@ class Utama(wx.Frame):
         self.tanpa_tanya = False
         self.link_clipboard = ""
         self.mode = 0
+        self.login = False
         self.Bind(wx.EVT_ACTIVATE, self.saat_aktif)
         self.siapkan = wx.Timer(self)
         self.Bind(wx.EVT_TIMER, self.siapkan_video, self.siapkan)
@@ -165,7 +250,7 @@ class Utama(wx.Frame):
         self.daftar.SetFocus()
         wx.CallLater(1000, ucap, "Selamat datang di Pemutar YouTube")
         wx.CallLater(4000, self.cek_update, True)
-        wx.CallLater(3000, self.cek_clipboard)
+        wx.CallLater(2500, self.wajib_login)
 
     def cek_update(self, diam=False):
         if not REPO or not getattr(sys, "frozen", False):
@@ -269,6 +354,9 @@ class Utama(wx.Frame):
 
     def pilih(self):
         item = self.item()
+        if item and not self.login and item["jenis"] != "keluar":
+            ucap("Masuk ke YouTube dulu")
+            return
         if not item:
             return
         jenis = item["jenis"]
@@ -286,6 +374,8 @@ class Utama(wx.Frame):
                     self.folder = d.GetPath()
         elif jenis == "umpan":
             self.umpan_balik()
+        elif jenis == "ytdlp":
+            self.cek_ytdlp()
         elif jenis == "update":
             self.cek_update()
         elif jenis == "keluar":
@@ -341,13 +431,65 @@ class Utama(wx.Frame):
         else:
             self.Destroy()
 
+    def wajib_login(self):
+        ucap("Memeriksa akun YouTube")
+
+        def selesai(ada):
+            if ada:
+                self.login = True
+                self.cek_clipboard()
+                self.cek_ytdlp(diam=True)
+                return
+            browser = browser_default() or "tidak dikenali"
+            with wx.MessageDialog(
+                    self, "Login YouTube belum bisa dibaca. Browser default: " + browser + ".\n\n"
+                    "Chrome, Edge, dan sejenisnya sering mengunci data login, "
+                    "Firefox biasanya bisa dibaca.\n\n"
+                    "Perhatian: memakai akun di sini berisiko akun dibatasi Google, "
+                    "sebaiknya pakai akun cadangan.",
+                    "Masuk ke YouTube", wx.YES_NO | wx.CANCEL) as d:
+                d.SetYesNoCancelLabels("Buka YouTube untuk masuk", "Lanjut tanpa masuk", "Keluar")
+                jawab = d.ShowModal()
+            if jawab == wx.ID_CANCEL:
+                self.tanpa_tanya = True
+                self.Close()
+            elif jawab == wx.ID_NO:
+                self.login = True
+                self.cek_clipboard()
+                self.cek_ytdlp(diam=True)
+            else:
+                webbrowser.open("https://www.youtube.com/")
+                wx.MessageBox("Setelah berhasil masuk, tutup browsernya lalu pilih OK.",
+                              "Masuk", wx.OK, self)
+                self.wajib_login()
+
+        di_latar(sudah_login, selesai, self.gagal)
+
+    def cek_ytdlp(self, diam=False):
+        def selesai(data):
+            baru = data["info"]["version"]
+            if versi_angka(baru) <= versi_angka(VERSI_YTDLP):
+                if not diam:
+                    ucap("yt-dlp sudah versi terbaru")
+                return
+            tanya = "yt-dlp %s tersedia, yang dipakai %s. Update sekarang?" % (baru, VERSI_YTDLP)
+            if wx.MessageBox(tanya, "Update yt-dlp", wx.YES_NO, self) != wx.YES:
+                return
+            ucap("Mengunduh yt-dlp, tunggu")
+            di_latar(lambda: pasang_ytdlp(data), lambda _: wx.MessageBox(
+                "Selesai. Tutup lalu buka lagi aplikasinya.", "Update yt-dlp",
+                wx.OK, self), self.gagal)
+
+        di_latar(lambda: baca_pypi("yt-dlp"), selesai,
+                 (lambda p: None) if diam else self.gagal)
+
     def saat_aktif(self, e):
         if e.GetActive():
             wx.CallLater(300, self.cek_clipboard)
         e.Skip()
 
     def cek_clipboard(self):
-        if not self or not self.IsEnabled() or not self.IsActive():
+        if not self or not self.IsEnabled() or not self.IsActive() or not self.login:
             return
         data = wx.TextDataObject()
         if not wx.TheClipboard.Open():
@@ -474,7 +616,7 @@ class Utama(wx.Frame):
             self.folder = d.GetPath()
         angka = re.sub(r"\D", "", mutu)
         opsi = {"outtmpl": os.path.join(self.folder, "%(title)s [" + mutu + "].%(ext)s"),
-                "noplaylist": True, "quiet": True}
+                "noplaylist": True, "quiet": True, "cookiesfrombrowser": COOKIES}
         if lokasi_ffmpeg():
             opsi["ffmpeg_location"] = lokasi_ffmpeg()
         if jenis == "Audio MP3":
@@ -584,7 +726,7 @@ class Pemutar(wx.Frame):
         self.volume = 80
         self.tutup_sudah = False
         self.siap = False
-        self.instance = vlc.Instance("--network-caching=300")
+        self.instance = vlc.Instance("--network-caching=150")
         self.player = self.instance.media_player_new()
         self.layar = wx.Panel(self, style=wx.WANTS_CHARS)
         self.layar.SetBackgroundColour(wx.BLACK)

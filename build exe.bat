@@ -19,7 +19,7 @@ if errorlevel 1 goto gagal
 
 if not exist ffbin\ffmpeg.exe (
     echo Mengunduh ffmpeg...
-    powershell -NoProfile -Command "$ProgressPreference='SilentlyContinue'; Invoke-WebRequest 'https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl-shared.zip' -OutFile ffmpeg.zip; Expand-Archive ffmpeg.zip ffmpeg_tmp -Force; New-Item ffbin -ItemType Directory -Force; Get-ChildItem ffmpeg_tmp -Recurse -Include ffmpeg.exe,ffprobe.exe,*.dll | Copy-Item -Destination ffbin"
+    powershell -NoProfile -Command "$ProgressPreference='SilentlyContinue'; Invoke-WebRequest 'https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-lgpl-shared.zip' -OutFile ffmpeg.zip; Expand-Archive ffmpeg.zip ffmpeg_tmp -Force; New-Item ffbin -ItemType Directory -Force; Get-ChildItem ffmpeg_tmp -Recurse -Include ffmpeg.exe,ffprobe.exe,*.dll | Copy-Item -Destination ffbin"
     if exist ffmpeg_tmp rmdir /S /Q ffmpeg_tmp
     if exist ffmpeg.zip del /Q ffmpeg.zip
 )
@@ -33,8 +33,13 @@ if not exist deno.exe (
 )
 if not exist deno.exe goto gagal
 
+echo Memilih komponen VLC...
+if exist vlcplugins rmdir /S /Q vlcplugins
+robocopy "%VLC%\plugins" vlcplugins /E /XD gui lua visualization control services_discovery stream_out mux access_output video_splitter /XF plugins.dat >nul
+if errorlevel 8 goto gagal
+
 echo Membuat file exe...
-python -m PyInstaller --noconfirm --onefile --noconsole --name PemutarYouTube --add-binary "ffbin\*;." --add-binary "deno.exe;." --collect-all yt_dlp_ejs --collect-all accessible_output2 --add-binary "%VLC%\libvlc.dll;vlc" --add-binary "%VLC%\libvlccore.dll;vlc" --add-data "%VLC%\plugins;vlc\plugins" player.py
+python -m PyInstaller --noconfirm --onefile --noconsole --name PemutarYouTube --add-binary "ffbin\*;." --add-binary "deno.exe;." --collect-all yt_dlp_ejs --collect-all accessible_output2 --add-binary "%VLC%\libvlc.dll;vlc" --add-binary "%VLC%\libvlccore.dll;vlc" --add-data "vlcplugins;vlc\plugins" player.py
 if not exist dist\PemutarYouTube.exe goto gagal
 
 copy /Y dist\PemutarYouTube.exe PemutarYouTube.exe >nul
