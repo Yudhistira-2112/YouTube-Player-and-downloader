@@ -1,5 +1,7 @@
 import os
 import json
+import time
+import webbrowser
 import subprocess
 import tempfile
 import urllib.request
@@ -75,6 +77,26 @@ def di_latar(fungsi, selesai, gagal):
     threading.Thread(target=jalan, daemon=True).start()
 
 
+NOMOR_WA = "62895622341691"
+KATEGORI = ["Bug", "Saran dan masukan", "Kritik dan saran", "Lainnya"]
+_cache = {}
+_kunci = threading.Lock()
+
+
+def ambil_video(url):
+    # Satu video hanya diambil sekali, hasilnya disimpan 30 menit
+    with _kunci:
+        data = _cache.get(url)
+        if not data or time.time() - data["waktu"] > 1800:
+            data = _cache[url] = {"waktu": time.time(), "kunci": threading.Lock()}
+    with data["kunci"]:
+        if "info" not in data:
+            opsi = {"format": "18/best[ext=mp4]/best", "quiet": True, "noplaylist": True}
+            with yt_dlp.YoutubeDL(opsi) as ydl:
+                data["info"] = ydl.extract_info(url, download=False)
+        return data["info"]
+
+
 def baca_hasil(entri):
     hasil = []
     for item in entri:
@@ -98,7 +120,7 @@ def baca_hasil(entri):
 
 MENU = [("Cari video", "Video"), ("Cari channel", "Channel"),
         ("Cari playlist", "Playlist"), ("Buka link", "link"),
-        ("Pilih folder download", "folder"), ("Cek pembaruan", "update"), ("Keluar", "keluar")]
+        ("Pilih folder download", "folder"), ("Kirim umpan balik ke developer", "umpan"), ("Cek pembaruan", "update"), ("Keluar", "keluar")]
 
 
 class Utama(wx.Frame):
@@ -108,6 +130,10 @@ class Utama(wx.Frame):
         self.tumpukan = []
         self.nomor = 0
         self.memuat = False
+        self.tanpa_tanya = False
+        self.siapkan = wx.Timer(self)
+        self.Bind(wx.EVT_TIMER, self.siapkan_video, self.siapkan)
+        self.Bind(wx.EVT_CLOSE, self.saat_tutup)
         panel = wx.Panel(self)
         self.judul = wx.StaticText(panel, label="Menu utama")
         self.daftar = wx.ListBox(panel, style=wx.LB_SINGLE)
@@ -122,7 +148,8 @@ class Utama(wx.Frame):
                      "isi": [{"label": a, "jenis": b} for a, b in MENU]})
         self.Show()
         self.daftar.SetFocus()
-        self.cek_update(diam=True)
+        wx.CallLater(1000, ucap, "Selamat datang di Pemutar YouTube")
+        wx.CallLater(4000, self.cek_update, True)
 
     def cek_update(self, diam=False):
         if not REPO or not getattr(sys, "frozen", False):
@@ -133,15 +160,38 @@ class Utama(wx.Frame):
         def cek():
             alamat = "https://api.github.com/repos/%s/releases/latest" % REPO
             with urllib.request.urlopen(alamat, timeout=15) as r:
-                return json.load(r)
+                rilis = json.load(r)
+            try:
+                catatan = "https://raw.githubusercontent.com/%s/%s/CHANGELOG.md" % (
+                    REPO, rilis["tag_name"])
+                with urllib.request.urlopen(catatan, timeout=15) as r:
+                    rilis["catatan"] = r.read().decode("utf-8-sig")
+            except Exception:
+                rilis["catatan"] = "Catatan perubahan tidak tersedia."
+            return rilis
 
         def selesai(rilis):
             if rilis["tag_name"] == VERSI:
                 if not diam:
                     ucap("Sudah versi terbaru")
                 return
-            tanya = "Versi %s tersedia. Perbarui sekarang?" % rilis["tag_name"]
-            if wx.MessageBox(tanya, "Pembaruan", wx.YES_NO) == wx.YES:
+            ukuran = next((a["size"] for a in rilis["assets"]
+                           if a["name"].endswith(".exe")), 0)
+            judul = "Versi %s tersedia, ukuran %d MB" % (
+                rilis["tag_name"], round(ukuran / 1048576))
+            with wx.Dialog(self, title=judul, size=(520, 420)) as d:
+                isi = wx.TextCtrl(d, value=judul + "\n\n" + rilis["catatan"],
+                                  style=wx.TE_MULTILINE | wx.TE_READONLY)
+                tombol = d.CreateButtonSizer(wx.OK | wx.CANCEL)
+                d.FindWindow(wx.ID_OK).SetLabel("Perbarui sekarang")
+                d.FindWindow(wx.ID_CANCEL).SetLabel("Nanti saja")
+                tata = wx.BoxSizer(wx.VERTICAL)
+                tata.Add(isi, 1, wx.EXPAND | wx.ALL, 8)
+                tata.Add(tombol, 0, wx.ALL, 8)
+                d.SetSizer(tata)
+                isi.SetFocus()
+                setuju = d.ShowModal() == wx.ID_OK
+            if setuju:
                 self.pasang_update(rilis)
 
         di_latar(cek, selesai, (lambda p: None) if diam else self.gagal)
@@ -151,9 +201,10 @@ class Utama(wx.Frame):
         baru = exe + ".baru"
         alamat = next(a["browser_download_url"] for a in rilis["assets"]
                       if a["name"].endswith(".exe"))
-        ucap("Mengunduh pembaruan, tunggu")
+        ukuran = next(a["size"] for a in rilis["assets"]
+                      if a["name"].endswith(".exe"))
 
-        def selesai(_):
+        def selesai():
             skrip = os.path.join(tempfile.gettempdir(), "update_pemutar.bat")
             with open(skrip, "w") as f:
                 f.write('@echo off\n:ulang\ntimeout /t 2 /nobreak >nul\n'
@@ -163,9 +214,10 @@ class Utama(wx.Frame):
                        PYINSTALLER_RESET_ENVIRONMENT="1")
             subprocess.Popen(["cmd", "/c", skrip], env=env,
                              creationflags=subprocess.CREATE_NO_WINDOW)
+            self.tanpa_tanya = True
             self.Close()
 
-        di_latar(lambda: urllib.request.urlretrieve(alamat, baru), selesai, self.gagal)
+        ProgresUpdate(self, alamat, baru, ukuran, selesai)
 
     def tampil(self, halaman, posisi=0):
         self.halaman = halaman
@@ -225,6 +277,8 @@ class Utama(wx.Frame):
             with wx.DirDialog(self, "Pilih folder download", self.folder) as d:
                 if d.ShowModal() == wx.ID_OK:
                     self.folder = d.GetPath()
+        elif jenis == "umpan":
+            self.umpan_balik()
         elif jenis == "update":
             self.cek_update()
         elif jenis == "keluar":
@@ -262,7 +316,57 @@ class Utama(wx.Frame):
 
         di_latar(lambda: ambil_daftar(url), selesai, self.gagal)
 
+    def siapkan_video(self, e):
+        item = self.item()
+        if item and item["jenis"] == "video":
+            di_latar(lambda: ambil_video(item["url"]), lambda _: None, lambda _: None)
+
+    def saat_tutup(self, e):
+        if not self.tanpa_tanya and e.CanVeto():
+            jawab = wx.MessageBox("Yakin ingin menutup aplikasi?", "Konfirmasi",
+                                  wx.YES_NO | wx.NO_DEFAULT | wx.ICON_QUESTION, self)
+            if jawab != wx.YES:
+                e.Veto()
+                return
+            ucap("Terima kasih sudah memakai Pemutar YouTube")
+            self.Hide()
+            wx.CallLater(2500, self.Destroy)
+        else:
+            self.Destroy()
+
+    def umpan_balik(self):
+        with wx.Dialog(self, title="Umpan balik", size=(480, 420)) as d:
+            tata = wx.BoxSizer(wx.VERTICAL)
+
+            def tambah(label, buat, besar=0):
+                tata.Add(wx.StaticText(d, label=label), 0, wx.LEFT | wx.TOP, 8)
+                kontrol = buat()
+                tata.Add(kontrol, besar, wx.EXPAND | wx.ALL, 8)
+                return kontrol
+
+            kategori = tambah("Kategori", lambda: wx.Choice(d, choices=KATEGORI))
+            kategori.SetSelection(0)
+            nama = tambah("Nama (boleh kosong)", lambda: wx.TextCtrl(d))
+            pesan = tambah("Pesan", lambda: wx.TextCtrl(d, style=wx.TE_MULTILINE), 1)
+            tata.Add(d.CreateButtonSizer(wx.OK | wx.CANCEL), 0, wx.ALL, 8)
+            d.FindWindow(wx.ID_OK).SetLabel("Kirim lewat WhatsApp")
+            d.SetSizer(tata)
+            kategori.SetFocus()
+            while d.ShowModal() == wx.ID_OK:
+                if not pesan.GetValue().strip():
+                    wx.MessageBox("Pesan belum diisi.", "Umpan balik", wx.OK, d)
+                    pesan.SetFocus()
+                    continue
+                teks = "Kategori: %s\nNama: %s\nVersi: %s\n\n%s" % (
+                    kategori.GetStringSelection(), nama.GetValue() or "-",
+                    VERSI, pesan.GetValue().strip())
+                webbrowser.open("https://wa.me/%s?text=%s" % (
+                    NOMOR_WA, urllib.parse.quote(teks)))
+                ucap("Membuka WhatsApp. Tekan kirim di WhatsApp.")
+                break
+
     def saat_pindah(self, e):
+        self.siapkan.StartOnce(800)
         h = self.halaman
         if (h["url"] and not h["habis"] and not self.memuat
                 and self.daftar.GetSelection() >= len(h["isi"]) - 3):
@@ -297,6 +401,10 @@ class Utama(wx.Frame):
             if d.ShowModal() != wx.ID_OK:
                 return
             mp3 = d.GetSelection() == 1
+        with wx.DirDialog(induk or self, "Simpan hasil di folder", self.folder) as d:
+            if d.ShowModal() != wx.ID_OK:
+                return
+            self.folder = d.GetPath()
         opsi = {"outtmpl": os.path.join(self.folder, "%(title)s.%(ext)s"),
                 "noplaylist": True, "quiet": True}
         if lokasi_ffmpeg():
@@ -313,7 +421,86 @@ class Utama(wx.Frame):
                 ydl.download([url])
 
         ucap("Mulai download")
-        di_latar(kerja, lambda _: ucap("Download selesai"), self.gagal)
+        di_latar(kerja, lambda _: ucap("Download selesai, disimpan di " + self.folder), self.gagal)
+
+
+class ProgresUpdate(wx.Dialog):
+    def __init__(self, induk, alamat, tujuan, ukuran, selesai):
+        super().__init__(induk, title="Mengunduh pembaruan", size=(460, 200))
+        self.induk = induk
+        self.batal = False
+        self.teks = wx.TextCtrl(self, style=wx.TE_READONLY)
+        self.batang = wx.Gauge(self, range=100)
+        tombol = wx.Button(self, wx.ID_CANCEL, "Batal")
+        tata = wx.BoxSizer(wx.VERTICAL)
+        for isi in (self.teks, self.batang, tombol):
+            tata.Add(isi, 0, wx.EXPAND | wx.ALL, 8)
+        self.SetSizer(tata)
+        self.Bind(wx.EVT_CHAR_HOOK, self.tombol_ditekan)
+        self.Bind(wx.EVT_BUTTON, lambda e: self.batalkan(), tombol)
+        self.Bind(wx.EVT_CLOSE, lambda e: self.batalkan())
+        self.perbarui(0, ukuran)
+        induk.Disable()
+        self.Show()
+        self.teks.SetFocus()
+        ucap("Mengunduh pembaruan. Tekan spasi untuk mendengar progres.")
+
+        def kerja():
+            diterima = 0
+            persen_lama = 0
+            with urllib.request.urlopen(alamat, timeout=30) as r, open(tujuan, "wb") as f:
+                while not self.batal:
+                    potong = r.read(262144)
+                    if not potong:
+                        break
+                    f.write(potong)
+                    diterima += len(potong)
+                    persen = diterima * 100 // ukuran
+                    if persen != persen_lama:
+                        persen_lama = persen
+                        wx.CallAfter(self.perbarui, diterima, ukuran)
+            if not self.batal and diterima != ukuran:
+                raise IOError("Unduhan tidak lengkap, coba lagi.")
+
+        def beres(_):
+            if self.batal:
+                if os.path.exists(tujuan):
+                    os.remove(tujuan)
+                return
+            self.tutup()
+            ucap("Unduhan selesai, aplikasi akan dibuka ulang")
+            selesai()
+
+        def gagal(pesan):
+            if not self.batal:
+                self.tutup()
+                induk.gagal(pesan)
+
+        di_latar(kerja, beres, gagal)
+
+    def perbarui(self, diterima, ukuran):
+        persen = min(100, diterima * 100 // ukuran)
+        self.batang.SetValue(persen)
+        self.teks.SetValue("%d persen, %d dari %d MB" % (
+            persen, diterima // 1048576, round(ukuran / 1048576)))
+
+    def tombol_ditekan(self, e):
+        if e.GetKeyCode() == wx.WXK_SPACE:
+            ucap(self.teks.GetValue())
+        elif e.GetKeyCode() == wx.WXK_ESCAPE:
+            self.batalkan()
+        else:
+            e.Skip()
+
+    def batalkan(self):
+        self.batal = True
+        self.tutup()
+        ucap("Pembaruan dibatalkan")
+
+    def tutup(self):
+        self.induk.Enable()
+        self.induk.daftar.SetFocus()
+        self.Destroy()
 
 
 class Pemutar(wx.Frame):
@@ -323,7 +510,7 @@ class Pemutar(wx.Frame):
         self.url = url
         self.volume = 80
         self.tutup_sudah = False
-        self.instance = vlc.Instance()
+        self.instance = vlc.Instance("--network-caching=600")
         self.player = self.instance.media_player_new()
         self.layar = wx.Panel(self, style=wx.WANTS_CHARS)
         self.layar.SetBackgroundColour(wx.BLACK)
@@ -335,12 +522,7 @@ class Pemutar(wx.Frame):
         self.player.set_hwnd(self.layar.GetHandle())
         ucap("Memuat video")
 
-        def ambil():
-            opsi = {"format": "best[ext=mp4]/best", "quiet": True, "noplaylist": True}
-            with yt_dlp.YoutubeDL(opsi) as ydl:
-                return ydl.extract_info(url, download=False)
-
-        di_latar(ambil, self.mulai, self.gagal)
+        di_latar(lambda: ambil_video(url), self.mulai, self.gagal)
 
     def mulai(self, info):
         if self.tutup_sudah:
