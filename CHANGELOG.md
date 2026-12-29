@@ -1,7 +1,13 @@
+- Stasiun TV dan judul katalog ditambah.
+- Menu TV siaran langsung.
+- Katalog film dan sinetron Indonesia.
+- K di pemutar menyalin tautan. Pengurang vokal pindah ke V.
+- Menu konteks: download audio, download video, salin tautan.
+- Jendela progres download, tekan Spasi untuk mendengarnya.
 - Perbaikan error "Requested format is not available".
 - Equalizer: menu Equalizer atau tombol E di pemutar.
 - Pilihan bahasa Indonesia dan Inggris di Pengaturan.
-- Menu Karaoke, dan tombol K untuk mengurangi vokal.
+- Menu Karaoke, dan tombol V untuk mengurangi vokal.
 - Radio Malaysia.
 - Login YouTube sekarang opsional.
 - Spasi memutar ulang lagu yang sudah habis.
