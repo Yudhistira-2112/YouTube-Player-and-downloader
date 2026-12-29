@@ -14,7 +14,7 @@ if not exist "%VLC%\libvlc.dll" (
 
 echo Memasang kebutuhan...
 python -m pip install --upgrade pip
-python -m pip install --upgrade "yt-dlp[default]" python-vlc pyinstaller wxPython accessible_output2
+python -m pip install --upgrade "yt-dlp[default]" python-vlc pyinstaller wxPython accessible_output2 numpy sounddevice
 if errorlevel 1 goto gagal
 
 if not exist ffbin\ffmpeg.exe (
@@ -39,7 +39,7 @@ robocopy "%VLC%\plugins" vlcplugins /E /XD gui lua visualization control service
 if errorlevel 8 goto gagal
 
 echo Membuat file exe...
-python -m PyInstaller --noconfirm --onefile --noconsole --name PemutarYouTube --add-binary "ffbin\*;." --add-binary "deno.exe;." --collect-all yt_dlp_ejs --collect-all accessible_output2 --add-binary "%VLC%\libvlc.dll;vlc" --add-binary "%VLC%\libvlccore.dll;vlc" --add-data "vlcplugins;vlc\plugins" player.py
+python -m PyInstaller --noconfirm --onefile --noconsole --name PemutarYouTube --add-binary "ffbin\*;." --add-binary "deno.exe;." --collect-all yt_dlp_ejs --collect-all accessible_output2 --collect-all _sounddevice_data --add-binary "%VLC%\libvlc.dll;vlc" --add-binary "%VLC%\libvlccore.dll;vlc" --add-data "vlcplugins;vlc\plugins" player.py
 if not exist dist\PemutarYouTube.exe goto gagal
 
 copy /Y dist\PemutarYouTube.exe PemutarYouTube.exe >nul

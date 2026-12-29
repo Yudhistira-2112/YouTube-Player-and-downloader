@@ -1,3 +1,8 @@
+Versi 10.1
+- Katalog hanya menampilkan video yang panjang (film 60 menit ke atas, episode 20 menit ke atas).
+- TV ditambah, hanya menampilkan siaran langsung, plus situs resmi.
+- Rekam karaoke dengan efek suara (tombol C).
+
 - Stasiun TV dan judul katalog ditambah.
 - Menu TV siaran langsung.
 - Katalog film dan sinetron Indonesia.
