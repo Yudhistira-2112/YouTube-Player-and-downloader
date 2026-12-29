@@ -1,0 +1,30 @@
+name: Build exe
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Pasang VLC
+        run: choco install vlc -y
+      - name: Tulis versi
+        shell: pwsh
+        run: |
+          "VERSI = 'v$env:GITHUB_RUN_NUMBER'`nREPO = '$env:GITHUB_REPOSITORY'" | Set-Content versi.py -Encoding ascii
+      - name: Build
+        shell: cmd
+        run: call "build exe.bat" < nul
+      - name: Terbitkan rilis
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "v$env:GITHUB_RUN_NUMBER" PemutarYouTube.exe --title "v$env:GITHUB_RUN_NUMBER" --notes "Build otomatis"
+  
