@@ -1,6 +1,8 @@
 import os
 import json
 import time
+import random
+import re
 import webbrowser
 import subprocess
 import tempfile
@@ -78,6 +80,10 @@ def di_latar(fungsi, selesai, gagal):
 
 
 NOMOR_WA = "62895622341691"
+POLA_LINK = re.compile(r"^(https?://)?((www|m|music)\.)?(youtube\.com|youtu\.be)/\S+$")
+MODE = ["Normal", "Ulang 1 lagu", "Acak", "Putar otomatis"]
+KUALITAS = {"Audio MP3": ["128 kbps", "192 kbps", "256 kbps", "320 kbps"],
+            "Video MP4": ["360p", "480p", "720p", "1080p"]}
 KATEGORI = ["Bug", "Saran dan masukan", "Kritik dan saran", "Lainnya"]
 _cache = {}
 _kunci = threading.Lock()
@@ -92,8 +98,14 @@ def ambil_video(url):
     with data["kunci"]:
         if "info" not in data:
             opsi = {"format": "18/best[ext=mp4]/best", "quiet": True, "noplaylist": True}
-            with yt_dlp.YoutubeDL(opsi) as ydl:
-                data["info"] = ydl.extract_info(url, download=False)
+            cepat = dict(opsi, extractor_args={
+                "youtube": {"skip": ["dash", "hls", "translated_subs"]}})
+            try:
+                with yt_dlp.YoutubeDL(cepat) as ydl:
+                    data["info"] = ydl.extract_info(url, download=False)
+            except Exception:
+                with yt_dlp.YoutubeDL(opsi) as ydl:
+                    data["info"] = ydl.extract_info(url, download=False)
         return data["info"]
 
 
@@ -131,6 +143,9 @@ class Utama(wx.Frame):
         self.nomor = 0
         self.memuat = False
         self.tanpa_tanya = False
+        self.link_clipboard = ""
+        self.mode = 0
+        self.Bind(wx.EVT_ACTIVATE, self.saat_aktif)
         self.siapkan = wx.Timer(self)
         self.Bind(wx.EVT_TIMER, self.siapkan_video, self.siapkan)
         self.Bind(wx.EVT_CLOSE, self.saat_tutup)
@@ -150,6 +165,7 @@ class Utama(wx.Frame):
         self.daftar.SetFocus()
         wx.CallLater(1000, ucap, "Selamat datang di Pemutar YouTube")
         wx.CallLater(4000, self.cek_update, True)
+        wx.CallLater(3000, self.cek_clipboard)
 
     def cek_update(self, diam=False):
         if not REPO or not getattr(sys, "frozen", False):
@@ -263,16 +279,7 @@ class Utama(wx.Frame):
         elif jenis == "link":
             url = self.tanya("Tempel link YouTube")
             if url:
-                if not url.startswith("http"):
-                    url = "https://" + url
-                bagian = url.split("?")[0].rstrip("/")
-                if "watch" in url and "list=" not in url or "youtu.be/" in url:
-                    self.putar(url)
-                else:
-                    if any(x in bagian for x in ("/@", "/channel/", "/c/", "/user/")):
-                        if not bagian.endswith(("/videos", "/playlists", "/shorts", "/streams")):
-                            url = bagian + "/videos"
-                    self.buka_daftar(url, "Isi link")
+                self.buka_url(url)
         elif jenis == "folder":
             with wx.DirDialog(self, "Pilih folder download", self.folder) as d:
                 if d.ShowModal() == wx.ID_OK:
@@ -334,6 +341,41 @@ class Utama(wx.Frame):
         else:
             self.Destroy()
 
+    def saat_aktif(self, e):
+        if e.GetActive():
+            wx.CallLater(300, self.cek_clipboard)
+        e.Skip()
+
+    def cek_clipboard(self):
+        if not self or not self.IsEnabled() or not self.IsActive():
+            return
+        data = wx.TextDataObject()
+        if not wx.TheClipboard.Open():
+            return
+        try:
+            ada = wx.TheClipboard.GetData(data)
+        finally:
+            wx.TheClipboard.Close()
+        teks = data.GetText().strip() if ada else ""
+        if teks == self.link_clipboard or not POLA_LINK.match(teks):
+            return
+        self.link_clipboard = teks
+        if wx.MessageBox("Link YouTube terdeteksi di clipboard. Buka sekarang?\n" + teks,
+                         "Link terdeteksi", wx.YES_NO, self) == wx.YES:
+            self.buka_url(teks)
+
+    def buka_url(self, url):
+        if not url.startswith("http"):
+            url = "https://" + url
+        if "youtu.be/" in url or "/shorts/" in url or ("watch" in url and "list=" not in url):
+            self.putar(url)
+            return
+        bagian = url.split("?")[0].rstrip("/")
+        if any(x in bagian for x in ("/@", "/channel/", "/c/", "/user/")):
+            if not bagian.endswith(("/videos", "/playlists", "/shorts", "/streams")):
+                url = bagian + "/videos"
+        self.buka_daftar(url, "Isi link")
+
     def umpan_balik(self):
         with wx.Dialog(self, title="Umpan balik", size=(480, 420)) as d:
             tata = wx.BoxSizer(wx.VERTICAL)
@@ -366,7 +408,7 @@ class Utama(wx.Frame):
                 break
 
     def saat_pindah(self, e):
-        self.siapkan.StartOnce(800)
+        self.siapkan.StartOnce(300)
         h = self.halaman
         if (h["url"] and not h["habis"] and not self.memuat
                 and self.daftar.GetSelection() >= len(h["isi"]) - 3):
@@ -393,35 +435,65 @@ class Utama(wx.Frame):
             self.tampil(*self.tumpukan.pop())
 
     def putar(self, url):
-        Pemutar(self, url)
+        daftar = [i["url"] for i in self.halaman["isi"] if i["jenis"] == "video"]
+        Pemutar(self, url, daftar if url in daftar else [url])
+
+    def pilih_kualitas(self, induk):
+        with wx.Dialog(induk, title="Download") as d:
+            tata = wx.BoxSizer(wx.VERTICAL)
+            tata.Add(wx.StaticText(d, label="Format"), 0, wx.ALL, 8)
+            jenis = wx.ComboBox(d, choices=list(KUALITAS), style=wx.CB_READONLY)
+            tata.Add(jenis, 0, wx.EXPAND | wx.ALL, 8)
+            tata.Add(wx.StaticText(d, label="Kualitas"), 0, wx.ALL, 8)
+            mutu = wx.ComboBox(d, style=wx.CB_READONLY)
+            tata.Add(mutu, 0, wx.EXPAND | wx.ALL, 8)
+            tata.Add(d.CreateButtonSizer(wx.OK | wx.CANCEL), 0, wx.ALL, 8)
+
+            def isi(e=None):
+                mutu.Set(KUALITAS[jenis.GetValue()])
+                mutu.SetSelection(mutu.GetCount() - 1)
+
+            jenis.SetSelection(0)
+            isi()
+            jenis.Bind(wx.EVT_COMBOBOX, isi)
+            d.SetSizerAndFit(tata)
+            jenis.SetFocus()
+            if d.ShowModal() != wx.ID_OK:
+                return None
+            return jenis.GetValue(), mutu.GetValue()
 
     def unduh(self, url, induk=None):
-        with wx.SingleChoiceDialog(induk or self, "Pilih format", "Download",
-                                   ["Video MP4", "Audio MP3"]) as d:
-            if d.ShowModal() != wx.ID_OK:
-                return
-            mp3 = d.GetSelection() == 1
-        with wx.DirDialog(induk or self, "Simpan hasil di folder", self.folder) as d:
+        induk = induk or self
+        pilihan = self.pilih_kualitas(induk)
+        if not pilihan:
+            return
+        jenis, mutu = pilihan
+        with wx.DirDialog(induk, "Simpan hasil di folder", self.folder) as d:
             if d.ShowModal() != wx.ID_OK:
                 return
             self.folder = d.GetPath()
-        opsi = {"outtmpl": os.path.join(self.folder, "%(title)s.%(ext)s"),
+        angka = re.sub(r"\D", "", mutu)
+        opsi = {"outtmpl": os.path.join(self.folder, "%(title)s [" + mutu + "].%(ext)s"),
                 "noplaylist": True, "quiet": True}
         if lokasi_ffmpeg():
             opsi["ffmpeg_location"] = lokasi_ffmpeg()
-        if mp3:
+        if jenis == "Audio MP3":
             opsi["format"] = "bestaudio/best"
-            opsi["postprocessors"] = [{"key": "FFmpegExtractAudio", "preferredcodec": "mp3"}]
+            opsi["postprocessors"] = [{"key": "FFmpegExtractAudio",
+                                       "preferredcodec": "mp3",
+                                       "preferredquality": angka}]
         else:
-            opsi["format"] = "bv*[ext=mp4]+ba[ext=m4a]/best[ext=mp4]/best"
+            opsi["format"] = ("bv*[height<=%s][ext=mp4]+ba[ext=m4a]/"
+                              "bv*[height<=%s]+ba/b[height<=%s]/b" % (angka, angka, angka))
             opsi["merge_output_format"] = "mp4"
 
         def kerja():
             with yt_dlp.YoutubeDL(opsi) as ydl:
                 ydl.download([url])
 
-        ucap("Mulai download")
-        di_latar(kerja, lambda _: ucap("Download selesai, disimpan di " + self.folder), self.gagal)
+        ucap("Mulai download " + mutu)
+        di_latar(kerja, lambda _: ucap("Download selesai, disimpan di " + self.folder),
+                 self.gagal)
 
 
 class ProgresUpdate(wx.Dialog):
@@ -504,36 +576,74 @@ class ProgresUpdate(wx.Dialog):
 
 
 class Pemutar(wx.Frame):
-    def __init__(self, induk, url):
+    def __init__(self, induk, url, daftar):
         super().__init__(induk, title="Jendela pemutar", size=(900, 560))
         self.induk = induk
         self.url = url
+        self.daftar_video = daftar
         self.volume = 80
         self.tutup_sudah = False
-        self.instance = vlc.Instance("--network-caching=600")
+        self.siap = False
+        self.instance = vlc.Instance("--network-caching=300")
         self.player = self.instance.media_player_new()
         self.layar = wx.Panel(self, style=wx.WANTS_CHARS)
         self.layar.SetBackgroundColour(wx.BLACK)
         self.Bind(wx.EVT_CHAR_HOOK, self.tombol)
         self.Bind(wx.EVT_CLOSE, self.tutup)
+        self.pantau = wx.Timer(self)
+        self.Bind(wx.EVT_TIMER, self.cek_selesai, self.pantau)
         induk.Disable()
         self.Show()
         self.layar.SetFocus()
         self.player.set_hwnd(self.layar.GetHandle())
+        self.muat(url)
+        self.pantau.Start(500)
+
+    def muat(self, url):
+        self.url = url
+        self.siap = False
+        self.player.stop()
         ucap("Memuat video")
 
-        di_latar(lambda: ambil_video(url), self.mulai, self.gagal)
+        def selesai(info):
+            if not self.tutup_sudah and url == self.url:
+                self.mulai(info)
+
+        def gagal(pesan):
+            if not self.tutup_sudah and url == self.url:
+                self.gagal(pesan)
+
+        di_latar(lambda: ambil_video(url), selesai, gagal)
 
     def mulai(self, info):
-        if self.tutup_sudah:
-            return
         self.SetTitle(info.get("title", "Jendela pemutar"))
         self.player.set_media(self.instance.media_new(info["url"]))
         self.player.play()
+        self.siap = True
         ucap("Memutar " + info.get("title", ""))
         # Volume baru bisa diatur setelah audio VLC benar-benar aktif
         for jeda in (500, 1500, 3000):
             wx.CallLater(jeda, self.pastikan_suara)
+        # Siapkan video berikutnya supaya pindahnya cepat
+        i = self.daftar_video.index(self.url) + 1
+        if i < len(self.daftar_video):
+            lanjut = self.daftar_video[i]
+            di_latar(lambda: ambil_video(lanjut), lambda _: None, lambda _: None)
+
+    def cek_selesai(self, e):
+        if not self.siap or self.player.get_state() != vlc.State.Ended:
+            return
+        self.siap = False
+        mode = MODE[self.induk.mode]
+        i = self.daftar_video.index(self.url)
+        if mode == "Ulang 1 lagu":
+            self.muat(self.url)
+        elif mode == "Acak" and len(self.daftar_video) > 1:
+            self.muat(random.choice([u for u in self.daftar_video if u != self.url]))
+        elif mode == "Putar otomatis" and i + 1 < len(self.daftar_video):
+            self.muat(self.daftar_video[i + 1])
+        else:
+            ucap("Video selesai")
 
     def pastikan_suara(self):
         if not self.tutup_sudah:
@@ -541,9 +651,8 @@ class Pemutar(wx.Frame):
             self.player.audio_set_volume(self.volume)
 
     def gagal(self, pesan):
-        if not self.tutup_sudah:
-            self.Close()
-            self.induk.gagal(pesan)
+        self.Close()
+        self.induk.gagal(pesan)
 
     def tombol(self, e):
         k = e.GetKeyCode()
@@ -561,6 +670,9 @@ class Pemutar(wx.Frame):
             ucap("Volume %d persen" % self.volume)
         elif k == wx.WXK_SPACE:
             self.player.pause()
+        elif k == ord("R") and not e.ControlDown():
+            self.induk.mode = (self.induk.mode + 1) % len(MODE)
+            ucap("Mode " + MODE[self.induk.mode])
         elif k == ord("D") and e.ControlDown():
             self.induk.unduh(self.url, self)
         else:
@@ -568,6 +680,7 @@ class Pemutar(wx.Frame):
 
     def tutup(self, e):
         self.tutup_sudah = True
+        self.pantau.Stop()
         self.player.stop()
         self.induk.Enable()
         self.induk.Raise()
