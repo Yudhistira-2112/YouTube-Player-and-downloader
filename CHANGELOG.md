@@ -1,3 +1,7 @@
+Versi Baru
+- Equalizer punya tiga pilihan: Mati, Bawaan (Full Bass), dan Custom.
+- Setelan custom bisa disimpan sebagai file .equ dan dibuka lagi.
+
 Versi 10.3
 - Daftar tetap bisa dipakai saat video diputar: Backspace ke daftar, Ctrl+P kembali ke pemutar.
 - Antrean: tekan Ctrl+T di daftar, lalu N di pemutar untuk ke antrean berikutnya.

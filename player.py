@@ -295,7 +295,7 @@ def simpan_atur():
         json.dump(ATUR, f, indent=2)
 
 
-EN = {'Selesaikan rekaman dulu': 'Finish the recording first', 'Dihapus dari favorit': 'Removed from favorites', 'Ditambahkan ke favorit': 'Added to favorites', 'Ditambahkan ke antrean, nomor %d': 'Added to queue, number %d', 'Lihat antrean': 'View queue', 'Favorit': 'Favorites', 'Riwayat': 'History', 'Daftar pintasan (F1)': 'Keyboard shortcuts (F1)', 'Masih kosong': 'Nothing here yet', 'Naikkan': 'Move up', 'Turunkan': 'Move down', 'Hapus dari antrean': 'Remove from queue', 'Tambah ke antrean': 'Add to queue', 'Hapus dari favorit': 'Remove from favorites', 'Tambah ke favorit': 'Add to favorites', 'Hapus semua riwayat': 'Clear history', 'Melanjutkan dari menit %d': 'Resuming from minute %d', 'Antrean kosong': 'Queue is empty', 'Pembaruan gagal dipasang. Aplikasi lama dibuka kembali.': 'The update could not be installed. The old version was reopened.', 'Simpan rekaman': 'Save recording', 'Efek suara': 'Voice effect', 'Volume vokal, persen': 'Vocal volume, percent', 'Volume musik, persen': 'Music volume, percent', 'Koreksi jeda mikrofon, milidetik': 'Microphone delay correction, milliseconds', 'Rekaman tidak tersedia sekarang': 'Recording is not available now', 'Pakai headset supaya musik tidak ikut terekam. Lagu diulang dari awal. Tekan C lagi untuk selesai. Mulai?': 'Use headphones so the music is not recorded. The song restarts. Press C again to finish. Start?', 'Rekam karaoke': 'Karaoke recording', 'Rekaman dibuang': 'Recording discarded', 'Memproses rekaman, tunggu': 'Processing recording, please wait', 'Rekaman tersimpan: ': 'Recording saved: ', 'Buang rekaman ini?': 'Discard this recording?', "TV siaran langsung": "Live TV", "Katalog film dan sinetron Indonesia": "Indonesian film and series catalog", 'Tautan disalin': 'Link copied', 'Gagal menyalin, coba lagi': 'Could not copy, try again', 'Mengunduh': 'Downloading', 'Menyiapkan download': 'Preparing download', 'Mulai download. Tekan spasi untuk mendengar progres.': 'Download started. Press space to hear progress.', 'Memproses file, tunggu': 'Processing file, please wait', 'Terunduh %.1f MB': 'Downloaded %.1f MB', '%d persen, terunduh %.1f dari %.1f MB': '%d percent, downloaded %.1f of %.1f MB', '%d persen': '%d percent', 'Download dibatalkan': 'Download cancelled', 'Download sebagai audio': 'Download as audio', 'Download sebagai video': 'Download as video', 'Salin tautan': 'Copy link', "Video ini tidak menyediakan format yang bisa diputar atau diunduh. Coba Update yt-dlp di menu, atau pilih video lain.": "This video has no playable or downloadable format. Try Update yt-dlp in the menu, or pick another video.", 'Ulang 1 lagu': 'Repeat one', 'Acak': 'Shuffle', 'Putar otomatis': 'Autoplay', 'Saran dan masukan': 'Suggestion', 'Kritik dan saran': 'Criticism', 'Lainnya': 'Other', 'Format download bawaan': 'Default download format', 'Kualitas MP3 bawaan': 'Default MP3 quality', 'Kualitas video bawaan': 'Default video quality', 'Tanya folder setiap download': 'Ask for folder on every download', 'Mode pemutaran bawaan': 'Default playback mode', 'Volume awal, persen': 'Starting volume, percent', 'Lompatan maju mundur, detik (Shift dua kali lipat)': 'Seek step, seconds (Shift doubles it)', 'Langkah volume, persen': 'Volume step, percent', 'Ucapan selamat datang': 'Welcome message', 'Konfirmasi sebelum keluar': 'Confirm before exit', 'Deteksi link dari clipboard': 'Detect links in clipboard', 'Cek pembaruan saat dibuka': 'Check for updates at startup', 'Pakai login YouTube dari browser (opsional)': 'Use YouTube login from browser (optional)', 'Bahasa aplikasi (buka ulang aplikasi)': 'App language (restart the app)', 'Cari video': 'Search videos', 'Cari channel': 'Search channels', 'Cari playlist': 'Search playlists', 'Buka link': 'Open link', 'Dengar radio Indonesia': 'Indonesian radio', 'Dengar radio Malaysia': 'Malaysian radio', 'Pengaturan': 'Settings', 'Masuk akun YouTube (opsional)': 'Sign in to YouTube (optional)', 'Kirim umpan balik ke developer': 'Send feedback to developer', 'Cek pembaruan': 'Check for updates', 'Update yt-dlp': 'Update yt-dlp', 'Keluar': 'Exit', 'Video belum mulai.': 'Video has not started.', 'Daftar radio tidak bisa diambil, coba lagi nanti.': 'Could not get the radio list, try again later.', '(tanpa judul)': '(no title)', 'Gagal': 'Failed', 'Memuat': 'Loading', 'Memeriksa akun YouTube': 'Checking YouTube account', 'Pengaturan disimpan': 'Settings saved', 'Isi link': 'Link contents', 'Radio ': 'Radio ', 'Memuat daftar radio': 'Loading radio list', 'Batal': 'Cancel', 'Mengunduh pembaruan. Tekan spasi untuk mendengar progres.': 'Downloading update. Press space to hear progress.', 'Pembaruan dibatalkan': 'Update cancelled', 'Memuat video': 'Loading video', 'File update rusak, coba lagi.': 'Update file is damaged, try again.', 'Pemutar YouTube': 'YouTube Player', 'Menu utama': 'Main menu', 'Selamat datang di Pemutar YouTube': 'Welcome to YouTube Player', 'Versi %s tersedia, ukuran %d MB': 'Version %s is available, size %d MB', 'Yakin ingin menutup aplikasi?': 'Are you sure you want to close the app?', 'Konfirmasi': 'Confirm', 'Terima kasih sudah memakai Pemutar YouTube': 'Thank you for using YouTube Player', 'Setelah berhasil masuk, tutup browsernya lalu pilih OK.': 'After signing in, close the browser and choose OK.', 'Masuk': 'Sign in', 'Simpan': 'Save', 'yt-dlp %s tersedia, yang dipakai %s. Update sekarang?': 'yt-dlp %s is available, you have %s. Update now?', 'Mengunduh yt-dlp, tunggu': 'Downloading yt-dlp, please wait', 'Link terdeteksi': 'Link detected', 'Kategori': 'Category', 'Nama (boleh kosong)': 'Name (optional)', 'Pesan': 'Message', 'Kirim lewat WhatsApp': 'Send via WhatsApp', 'Pilih daerah': 'Choose region', 'Mulai download ': 'Starting download ', 'Mengunduh pembaruan': 'Downloading update', 'Unduhan selesai, aplikasi akan dibuka ulang': 'Download complete, the app will restart', '%d persen, %d dari %d MB': '%d percent, %d of %d MB', 'Jendela pemutar': 'Player window', 'Memutar ': 'Playing ', 'Updater hanya aktif pada versi dari GitHub': 'The updater only works in the GitHub build', 'Catatan perubahan tidak tersedia.': 'Change log not available.', 'Perbarui sekarang': 'Update now', 'Nanti saja': 'Later', 'Kata kunci ': 'Keyword ', 'Tempel link YouTube': 'Paste a YouTube link', 'Tidak ada hasil': 'No results', '%d hasil. %s': '%d results. %s', 'Akun YouTube': 'YouTube account', 'Link YouTube terdeteksi di clipboard. Buka sekarang?\n': 'A YouTube link was found in the clipboard. Open it?\n', 'Umpan balik': 'Feedback', 'Membuka WhatsApp. Tekan kirim di WhatsApp.': 'Opening WhatsApp. Press send in WhatsApp.', 'Cari radio (nama atau kota)': 'Search radio (name or city)', 'Daftar lengkap radio': 'All radio stations', 'Pilih kota atau daerah': 'Choose city or region', 'Daftar radio': 'Radio list', 'Tidak ditemukan': 'Not found', '%d pilihan. %s': '%d choices. %s', 'Simpan hasil di folder': 'Save to folder', 'Unduhan tidak lengkap, coba lagi.': 'Download incomplete, try again.', 'Tidak tersedia untuk radio': 'Not available for radio', ', %d menit %d detik': ', %d minutes %d seconds', 'Sudah versi terbaru': 'Already up to date', 'Hasil ': 'Results ', 'Folder download: ': 'Download folder: ', 'Folder download': 'Download folder', 'yt-dlp sudah versi terbaru': 'yt-dlp is up to date', 'Selesai. Tutup lalu buka lagi aplikasinya.': 'Done. Close and reopen the app.', 'Pesan belum diisi.': 'The message is empty.', 'Nama radio atau kota': 'Radio name or city', 'Kualitas': 'Quality', 'Download selesai, disimpan di ': 'Download complete, saved to ', 'Pilih video dulu': 'Select a video first', 'Login terbaca dari browser ': 'Login found in browser ', 'Siaran terputus': 'Stream disconnected', 'Video selesai': 'Video finished', '%s %d detik': '%s %d seconds', 'Volume %d persen': 'Volume %d percent', 'Maju': 'Forward', 'Mundur': 'Back', 'Memutar ulang': 'Replaying', 'Mode ': 'Mode ', 'Judul lagu untuk karaoke': 'Song title for karaoke', '%d Hz, desibel': '%d Hz, decibels', 'Vokal dikurangi': 'Vocals reduced', 'Vokal normal': 'Vocals normal', 'Login belum terbaca. Login bersifat opsional, aplikasi tetap bisa dipakai tanpa akun. Chrome dan Edge sering mengunci data login, Firefox biasanya bisa dibaca. Sebaiknya pakai akun cadangan, karena akun bisa dibatasi Google.\n\nBuka halaman masuk?': 'Login could not be read. Signing in is optional, the app works without an account. Chrome and Edge often lock login data, Firefox can usually be read. A spare account is safer, because Google may restrict the account.\n\nOpen the sign-in page?'}
+EN = {'Mati': 'Off', 'Bawaan (Full Bass)': 'Default (Full Bass)', 'File equalizer tidak bisa dibaca.': 'Could not read the equalizer file.', 'Nama setelan': 'Setting name', 'Nama sudah ada. Timpa?': 'That name exists. Overwrite?', 'Setelan equalizer disimpan': 'Equalizer setting saved', 'Buka file .equ': 'Open .equ file', 'Simpan sebagai .equ': 'Save as .equ', 'Selesaikan rekaman dulu': 'Finish the recording first', 'Dihapus dari favorit': 'Removed from favorites', 'Ditambahkan ke favorit': 'Added to favorites', 'Ditambahkan ke antrean, nomor %d': 'Added to queue, number %d', 'Lihat antrean': 'View queue', 'Favorit': 'Favorites', 'Riwayat': 'History', 'Daftar pintasan (F1)': 'Keyboard shortcuts (F1)', 'Masih kosong': 'Nothing here yet', 'Naikkan': 'Move up', 'Turunkan': 'Move down', 'Hapus dari antrean': 'Remove from queue', 'Tambah ke antrean': 'Add to queue', 'Hapus dari favorit': 'Remove from favorites', 'Tambah ke favorit': 'Add to favorites', 'Hapus semua riwayat': 'Clear history', 'Melanjutkan dari menit %d': 'Resuming from minute %d', 'Antrean kosong': 'Queue is empty', 'Pembaruan gagal dipasang. Aplikasi lama dibuka kembali.': 'The update could not be installed. The old version was reopened.', 'Simpan rekaman': 'Save recording', 'Efek suara': 'Voice effect', 'Volume vokal, persen': 'Vocal volume, percent', 'Volume musik, persen': 'Music volume, percent', 'Koreksi jeda mikrofon, milidetik': 'Microphone delay correction, milliseconds', 'Rekaman tidak tersedia sekarang': 'Recording is not available now', 'Pakai headset supaya musik tidak ikut terekam. Lagu diulang dari awal. Tekan C lagi untuk selesai. Mulai?': 'Use headphones so the music is not recorded. The song restarts. Press C again to finish. Start?', 'Rekam karaoke': 'Karaoke recording', 'Rekaman dibuang': 'Recording discarded', 'Memproses rekaman, tunggu': 'Processing recording, please wait', 'Rekaman tersimpan: ': 'Recording saved: ', 'Buang rekaman ini?': 'Discard this recording?', "TV siaran langsung": "Live TV", "Katalog film dan sinetron Indonesia": "Indonesian film and series catalog", 'Tautan disalin': 'Link copied', 'Gagal menyalin, coba lagi': 'Could not copy, try again', 'Mengunduh': 'Downloading', 'Menyiapkan download': 'Preparing download', 'Mulai download. Tekan spasi untuk mendengar progres.': 'Download started. Press space to hear progress.', 'Memproses file, tunggu': 'Processing file, please wait', 'Terunduh %.1f MB': 'Downloaded %.1f MB', '%d persen, terunduh %.1f dari %.1f MB': '%d percent, downloaded %.1f of %.1f MB', '%d persen': '%d percent', 'Download dibatalkan': 'Download cancelled', 'Download sebagai audio': 'Download as audio', 'Download sebagai video': 'Download as video', 'Salin tautan': 'Copy link', "Video ini tidak menyediakan format yang bisa diputar atau diunduh. Coba Update yt-dlp di menu, atau pilih video lain.": "This video has no playable or downloadable format. Try Update yt-dlp in the menu, or pick another video.", 'Ulang 1 lagu': 'Repeat one', 'Acak': 'Shuffle', 'Putar otomatis': 'Autoplay', 'Saran dan masukan': 'Suggestion', 'Kritik dan saran': 'Criticism', 'Lainnya': 'Other', 'Format download bawaan': 'Default download format', 'Kualitas MP3 bawaan': 'Default MP3 quality', 'Kualitas video bawaan': 'Default video quality', 'Tanya folder setiap download': 'Ask for folder on every download', 'Mode pemutaran bawaan': 'Default playback mode', 'Volume awal, persen': 'Starting volume, percent', 'Lompatan maju mundur, detik (Shift dua kali lipat)': 'Seek step, seconds (Shift doubles it)', 'Langkah volume, persen': 'Volume step, percent', 'Ucapan selamat datang': 'Welcome message', 'Konfirmasi sebelum keluar': 'Confirm before exit', 'Deteksi link dari clipboard': 'Detect links in clipboard', 'Cek pembaruan saat dibuka': 'Check for updates at startup', 'Pakai login YouTube dari browser (opsional)': 'Use YouTube login from browser (optional)', 'Bahasa aplikasi (buka ulang aplikasi)': 'App language (restart the app)', 'Cari video': 'Search videos', 'Cari channel': 'Search channels', 'Cari playlist': 'Search playlists', 'Buka link': 'Open link', 'Dengar radio Indonesia': 'Indonesian radio', 'Dengar radio Malaysia': 'Malaysian radio', 'Pengaturan': 'Settings', 'Masuk akun YouTube (opsional)': 'Sign in to YouTube (optional)', 'Kirim umpan balik ke developer': 'Send feedback to developer', 'Cek pembaruan': 'Check for updates', 'Update yt-dlp': 'Update yt-dlp', 'Keluar': 'Exit', 'Video belum mulai.': 'Video has not started.', 'Daftar radio tidak bisa diambil, coba lagi nanti.': 'Could not get the radio list, try again later.', '(tanpa judul)': '(no title)', 'Gagal': 'Failed', 'Memuat': 'Loading', 'Memeriksa akun YouTube': 'Checking YouTube account', 'Pengaturan disimpan': 'Settings saved', 'Isi link': 'Link contents', 'Radio ': 'Radio ', 'Memuat daftar radio': 'Loading radio list', 'Batal': 'Cancel', 'Mengunduh pembaruan. Tekan spasi untuk mendengar progres.': 'Downloading update. Press space to hear progress.', 'Pembaruan dibatalkan': 'Update cancelled', 'Memuat video': 'Loading video', 'File update rusak, coba lagi.': 'Update file is damaged, try again.', 'Pemutar YouTube': 'YouTube Player', 'Menu utama': 'Main menu', 'Selamat datang di Pemutar YouTube': 'Welcome to YouTube Player', 'Versi %s tersedia, ukuran %d MB': 'Version %s is available, size %d MB', 'Yakin ingin menutup aplikasi?': 'Are you sure you want to close the app?', 'Konfirmasi': 'Confirm', 'Terima kasih sudah memakai Pemutar YouTube': 'Thank you for using YouTube Player', 'Setelah berhasil masuk, tutup browsernya lalu pilih OK.': 'After signing in, close the browser and choose OK.', 'Masuk': 'Sign in', 'Simpan': 'Save', 'yt-dlp %s tersedia, yang dipakai %s. Update sekarang?': 'yt-dlp %s is available, you have %s. Update now?', 'Mengunduh yt-dlp, tunggu': 'Downloading yt-dlp, please wait', 'Link terdeteksi': 'Link detected', 'Kategori': 'Category', 'Nama (boleh kosong)': 'Name (optional)', 'Pesan': 'Message', 'Kirim lewat WhatsApp': 'Send via WhatsApp', 'Pilih daerah': 'Choose region', 'Mulai download ': 'Starting download ', 'Mengunduh pembaruan': 'Downloading update', 'Unduhan selesai, aplikasi akan dibuka ulang': 'Download complete, the app will restart', '%d persen, %d dari %d MB': '%d percent, %d of %d MB', 'Jendela pemutar': 'Player window', 'Memutar ': 'Playing ', 'Updater hanya aktif pada versi dari GitHub': 'The updater only works in the GitHub build', 'Catatan perubahan tidak tersedia.': 'Change log not available.', 'Perbarui sekarang': 'Update now', 'Nanti saja': 'Later', 'Kata kunci ': 'Keyword ', 'Tempel link YouTube': 'Paste a YouTube link', 'Tidak ada hasil': 'No results', '%d hasil. %s': '%d results. %s', 'Akun YouTube': 'YouTube account', 'Link YouTube terdeteksi di clipboard. Buka sekarang?\n': 'A YouTube link was found in the clipboard. Open it?\n', 'Umpan balik': 'Feedback', 'Membuka WhatsApp. Tekan kirim di WhatsApp.': 'Opening WhatsApp. Press send in WhatsApp.', 'Cari radio (nama atau kota)': 'Search radio (name or city)', 'Daftar lengkap radio': 'All radio stations', 'Pilih kota atau daerah': 'Choose city or region', 'Daftar radio': 'Radio list', 'Tidak ditemukan': 'Not found', '%d pilihan. %s': '%d choices. %s', 'Simpan hasil di folder': 'Save to folder', 'Unduhan tidak lengkap, coba lagi.': 'Download incomplete, try again.', 'Tidak tersedia untuk radio': 'Not available for radio', ', %d menit %d detik': ', %d minutes %d seconds', 'Sudah versi terbaru': 'Already up to date', 'Hasil ': 'Results ', 'Folder download: ': 'Download folder: ', 'Folder download': 'Download folder', 'yt-dlp sudah versi terbaru': 'yt-dlp is up to date', 'Selesai. Tutup lalu buka lagi aplikasinya.': 'Done. Close and reopen the app.', 'Pesan belum diisi.': 'The message is empty.', 'Nama radio atau kota': 'Radio name or city', 'Kualitas': 'Quality', 'Download selesai, disimpan di ': 'Download complete, saved to ', 'Pilih video dulu': 'Select a video first', 'Login terbaca dari browser ': 'Login found in browser ', 'Siaran terputus': 'Stream disconnected', 'Video selesai': 'Video finished', '%s %d detik': '%s %d seconds', 'Volume %d persen': 'Volume %d percent', 'Maju': 'Forward', 'Mundur': 'Back', 'Memutar ulang': 'Replaying', 'Mode ': 'Mode ', 'Judul lagu untuk karaoke': 'Song title for karaoke', '%d Hz, desibel': '%d Hz, decibels', 'Vokal dikurangi': 'Vocals reduced', 'Vokal normal': 'Vocals normal', 'Login belum terbaca. Login bersifat opsional, aplikasi tetap bisa dipakai tanpa akun. Chrome dan Edge sering mengunci data login, Firefox biasanya bisa dibaca. Sebaiknya pakai akun cadangan, karena akun bisa dibatasi Google.\n\nBuka halaman masuk?': 'Login could not be read. Signing in is optional, the app works without an account. Chrome and Edge often lock login data, Firefox can usually be read. A spare account is safer, because Google may restrict the account.\n\nOpen the sign-in page?'}
 
 
 def T(teks):
@@ -1198,7 +1198,31 @@ class ProgresUpdate(wx.Dialog):
         self.Destroy()
 
 
+EQ_BAWAAN = [-11, 20, 20, -11, 12, 6, 4, 16, 20, -11]    # Full bass
+MODE_EQ = ["mati", "bawaan", "custom"]
+FOLDER_EQ = os.path.join(FOLDER_DATA, "equalizer")
+
+
+def mode_eq():
+    return ATUR.get("eq_mode") or ("custom" if any(ATUR.get("eq") or []) else "mati")
+
+
+def nilai_eq():
+    return {"mati": None, "bawaan": EQ_BAWAAN, "custom": ATUR.get("eq") or [0] * 10}[mode_eq()]
+
+
+def baca_equ(berkas):
+    with open(berkas, encoding="utf-8") as f:
+        nilai = [max(-20, min(20, int(x))) for x in json.load(f)["nilai"]]
+    if len(nilai) != 10:
+        raise ValueError
+    return nilai
+
+
 def pasang_equalizer(player, nilai):
+    if nilai is None:
+        player.set_equalizer(None)
+        return
     eq = vlc.libvlc_audio_equalizer_new()
     for pita, amp in enumerate(nilai):
         vlc.libvlc_audio_equalizer_set_amp_at_index(eq, float(amp), pita)
@@ -1208,42 +1232,121 @@ def pasang_equalizer(player, nilai):
 def atur_equalizer(induk, player):
     with wx.Dialog(induk, title="Equalizer") as d:
         tata = wx.BoxSizer(wx.VERTICAL)
-        jumlah = vlc.libvlc_audio_equalizer_get_preset_count()
-        nama = [vlc.libvlc_audio_equalizer_get_preset_name(i).decode() for i in range(jumlah)]
+        mode = wx.RadioBox(d, label="Equalizer", choices=[T("Mati"), T("Bawaan (Full Bass)"), "Custom"])
+        mode.SetSelection(MODE_EQ.index(mode_eq()))
+        tata.Add(mode, 0, wx.EXPAND | wx.ALL, 4)
         tata.Add(wx.StaticText(d, label="Preset"), 0, wx.ALL, 4)
-        preset = wx.ComboBox(d, choices=nama, style=wx.CB_READONLY)
+        preset = wx.ComboBox(d, style=wx.CB_READONLY)
         tata.Add(preset, 0, wx.EXPAND | wx.ALL, 4)
-        lama = ATUR.get("eq") or [0] * 10
+        custom = list(ATUR.get("eq") or [0] * 10)
+        daftar = []    # (nama, fungsi yang mengembalikan 10 nilai)
+
+        def nilai_vlc(i):
+            eq = vlc.libvlc_audio_equalizer_new_from_preset(i)
+            return [round(vlc.libvlc_audio_equalizer_get_amp_at_index(eq, p)) for p in range(10)]
+
+        def isi_preset():
+            daftar.clear()
+            if os.path.isdir(FOLDER_EQ):
+                for berkas in sorted(os.listdir(FOLDER_EQ)):
+                    if berkas.lower().endswith(".equ"):
+                        jalur = os.path.join(FOLDER_EQ, berkas)
+                        daftar.append((berkas[:-4], lambda j=jalur: baca_equ(j)))
+            for i in range(vlc.libvlc_audio_equalizer_get_preset_count()):
+                nama = vlc.libvlc_audio_equalizer_get_preset_name(i).decode()
+                # "Full bass" memakai angka bawaan aplikasi, bukan angka VLC
+                daftar.append((nama, (lambda: EQ_BAWAAN) if nama == "Full bass"
+                               else (lambda i=i: nilai_vlc(i))))
+            preset.Set([nama for nama, _ in daftar])
+
         geser = []
         for pita in range(10):
             hz = vlc.libvlc_audio_equalizer_get_band_frequency(pita)
             label = T("%d Hz, desibel") % hz
             tata.Add(wx.StaticText(d, label=label), 0, wx.LEFT, 4)
-            g = wx.Slider(d, value=int(lama[pita]), minValue=-20, maxValue=20, name=label)
+            g = wx.Slider(d, value=0, minValue=-20, maxValue=20, name=label)
             tata.Add(g, 0, wx.EXPAND | wx.ALL, 2)
             geser.append(g)
 
+        def pilihan():
+            return MODE_EQ[mode.GetSelection()]
+
         def terapkan(e=None):
             if player:
-                pasang_equalizer(player, [g.GetValue() for g in geser])
+                jenis = pilihan()
+                pasang_equalizer(player, None if jenis == "mati" else [g.GetValue() for g in geser])
 
-        def pilih_preset(e):
-            eq = vlc.libvlc_audio_equalizer_new_from_preset(preset.GetSelection())
-            for pita, g in enumerate(geser):
-                g.SetValue(round(vlc.libvlc_audio_equalizer_get_amp_at_index(eq, pita)))
+        def tampilkan(e=None):
+            jenis = pilihan()
+            nilai = EQ_BAWAAN if jenis == "bawaan" else custom
+            for g, x in zip(geser, nilai):
+                g.SetValue(int(x))
+                g.Enable(jenis == "custom")
+            preset.Enable(jenis == "custom")
+            if jenis == "bawaan":
+                preset.SetStringSelection("Full bass")
+            simpan.Enable(jenis == "custom")
             terapkan()
 
-        preset.Bind(wx.EVT_COMBOBOX, pilih_preset)
+        def geser_ubah(e):
+            custom[:] = [g.GetValue() for g in geser]
+            terapkan()
+
+        def muat(ambil):
+            try:
+                custom[:] = ambil()
+            except Exception:
+                wx.MessageBox(T("File equalizer tidak bisa dibaca."), T("Gagal"), wx.OK, d)
+                return
+            mode.SetSelection(2)
+            tampilkan()
+
+        def simpan_equ(e):
+            nama = wx.GetTextFromUser(T("Nama setelan"), "Equalizer", parent=d)
+            nama = re.sub(r'[\\/:*?"<>|]', "", nama).strip(" .")
+            if not nama:
+                return
+            berkas = os.path.join(FOLDER_EQ, nama + ".equ")
+            if os.path.exists(berkas) and wx.MessageBox(
+                    T("Nama sudah ada. Timpa?"), "Equalizer", wx.YES_NO, d) != wx.YES:
+                return
+            try:
+                os.makedirs(FOLDER_EQ, exist_ok=True)
+                with open(berkas, "w", encoding="utf-8") as f:
+                    json.dump({"nilai": custom}, f)
+            except OSError as salah:
+                wx.MessageBox(str(salah), T("Gagal"), wx.OK, d)
+                return
+            isi_preset()
+            preset.SetStringSelection(nama)
+            ucap(T("Setelan equalizer disimpan"))
+
+        def buka_equ(e):
+            with wx.FileDialog(d, T("Buka file .equ"), wildcard="Equalizer (*.equ)|*.equ",
+                               style=wx.FD_OPEN | wx.FD_FILE_MUST_EXIST) as f:
+                if f.ShowModal() == wx.ID_OK:
+                    muat(lambda: baca_equ(f.GetPath()))
+
+        simpan = wx.Button(d, label=T("Simpan sebagai .equ"))
+        buka = wx.Button(d, label=T("Buka file .equ"))
+        tata.Add(simpan, 0, wx.ALL, 4)
+        tata.Add(buka, 0, wx.ALL, 4)
+        simpan.Bind(wx.EVT_BUTTON, simpan_equ)
+        buka.Bind(wx.EVT_BUTTON, buka_equ)
+        mode.Bind(wx.EVT_RADIOBOX, tampilkan)
+        preset.Bind(wx.EVT_COMBOBOX, lambda e: muat(daftar[preset.GetSelection()][1]))
         for g in geser:
-            g.Bind(wx.EVT_SLIDER, terapkan)
+            g.Bind(wx.EVT_SLIDER, geser_ubah)
         tata.Add(d.CreateButtonSizer(wx.OK | wx.CANCEL), 0, wx.ALL, 4)
+        isi_preset()
+        tampilkan()
         d.SetSizerAndFit(tata)
-        preset.SetFocus()
+        mode.SetFocus()
         if d.ShowModal() == wx.ID_OK:
-            ATUR["eq"] = [g.GetValue() for g in geser]
+            ATUR["eq_mode"], ATUR["eq"] = pilihan(), list(custom)
             simpan_atur()
         if player:
-            pasang_equalizer(player, ATUR.get("eq") or [0] * 10)
+            pasang_equalizer(player, nilai_eq())
 
 
 def salin_tautan(url):
@@ -1424,8 +1527,7 @@ class Pemutar(wx.Frame):
         self.info = info
         self.player.set_media(buat_media(self.instance, info))
         self.player.play()
-        if ATUR.get("eq"):
-            pasang_equalizer(self.player, ATUR["eq"])
+        pasang_equalizer(self.player, nilai_eq())
         self.siap = True
         ambil, jalur = info.get("_ukur", (0, "tidak diketahui"))
         self.ukur_putar(url=self.url, mulai=time.time(), ambil=ambil,
@@ -1579,8 +1681,7 @@ class Pemutar(wx.Frame):
         self.player.set_hwnd(self.layar.GetHandle())
         self.player.set_media(buat_media(self.instance, self.info))
         self.player.play()
-        if ATUR.get("eq"):
-            pasang_equalizer(self.player, ATUR["eq"])
+        pasang_equalizer(self.player, nilai_eq())
         wx.CallLater(800, self.player.set_time, max(0, posisi))
         wx.CallLater(800, self.pastikan_suara)
         ucap(T("Vokal dikurangi") if self.vokal_dikurangi else T("Vokal normal"))
