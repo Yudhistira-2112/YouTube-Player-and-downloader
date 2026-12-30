@@ -1,3 +1,8 @@
+Versi Baru
+
+* Efek 8D binaural virtual: tekan 8 di pemutar untuk mengaktifkan atau mematikan virtualisasi suara headphone VLC.
+* Efek dapat memberi kesan ruang/surround pada headphone. Ini bukan pelacakan posisi kepala atau gerakan sumber suara 360 derajat yang dinamis; hasil bergantung pada audio sumber dan headphone.
+
 Versi v10.8 tersedia, ukuran 202 MB
 
 Versi 10.8
