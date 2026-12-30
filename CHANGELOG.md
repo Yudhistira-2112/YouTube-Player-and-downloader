@@ -1,3 +1,10 @@
+Perubahan terbaru
+
+* Menu TV siaran langsung dihapus.
+* Katalog film dan sinetron Indonesia dihapus.
+* Kode khusus daftar stasiun TV, tautan layanan TV, dan pencarian film/sinetron dihapus.
+* Fitur lain seperti YouTube Music, karaoke, radio, dan pencarian video biasa tetap dipertahankan.
+
 Versi 10.5
 
 * Equalizer punya tiga pilihan: Mati, Bawaan (Full Bass), dan Custom.
