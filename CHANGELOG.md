@@ -1,3 +1,10 @@
+Versi 10.3
+- Daftar tetap bisa dipakai saat video diputar: Backspace ke daftar, Ctrl+P kembali ke pemutar.
+- Antrean: tekan Ctrl+T di daftar, lalu N di pemutar untuk ke antrean berikutnya.
+- Favorit: tekan Ctrl+F di daftar atau F di pemutar.
+- Riwayat, dan video bisa dilanjutkan dari posisi terakhir.
+- Daftar tombol pintasan: tekan F1.
+
 Versi 10.2
 - Pembaruan lebih aman: file unduhan diperiksa dulu sebelum dipasang.
 - Kalau pembaruan gagal dipasang, aplikasi lama dibuka kembali dan Anda diberi tahu.
