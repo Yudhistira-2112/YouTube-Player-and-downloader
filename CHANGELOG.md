@@ -1,5 +1,7 @@
 Versi Baru
 
+* Updater memeriksa startup versi baru sebelum menghapus cadangan EXE lama. Jika aplikasi baru gagal berjalan atau macet saat startup, versi sebelumnya dipulihkan otomatis.
+* Metadata EXE rilis diperiksa sebelum unduhan dimulai, termasuk ukuran file dan SHA-256.
 * Efek 8D binaural virtual: tekan 8 di pemutar untuk mengaktifkan atau mematikan virtualisasi suara headphone VLC.
 * Efek dapat memberi kesan ruang/surround pada headphone. Ini bukan pelacakan posisi kepala atau gerakan sumber suara 360 derajat yang dinamis; hasil bergantung pada audio sumber dan headphone.
 
