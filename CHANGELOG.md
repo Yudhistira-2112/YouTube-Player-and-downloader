@@ -1,3 +1,9 @@
+Versi 10.2
+- Pembaruan lebih aman: file unduhan diperiksa dulu sebelum dipasang.
+- Kalau pembaruan gagal dipasang, aplikasi lama dibuka kembali dan Anda diberi tahu.
+- Versi lama tidak lagi ditawarkan sebagai pembaruan.
+- Jendela pembaruan hanya menampilkan catatan yang baru.
+
 Versi 10.1
 - Katalog hanya menampilkan video yang panjang (film 60 menit ke atas, episode 20 menit ke atas).
 - TV ditambah, hanya menampilkan siaran langsung, plus situs resmi.
