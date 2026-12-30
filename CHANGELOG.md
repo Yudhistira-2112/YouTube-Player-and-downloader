@@ -1,9 +1,11 @@
-Perubahan terbaru
+Versi v10.8 tersedia, ukuran 202 MB
+
+Versi 10.8
 
 * Menu TV siaran langsung dihapus.
 * Katalog film dan sinetron Indonesia dihapus.
 * Kode khusus daftar stasiun TV, tautan layanan TV, dan pencarian film/sinetron dihapus.
-* Fitur lain seperti YouTube Music, karaoke, radio, dan pencarian video biasa tetap dipertahankan.
+* Fitur YouTube Music, karaoke, radio, dan pencarian video biasa tetap dipertahankan.
 
 Versi 10.5
 
