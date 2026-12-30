@@ -1,4 +1,4 @@
-Versi Baru
+Versi 10.10
 
 * Updater memeriksa startup versi baru sebelum menghapus cadangan EXE lama. Jika aplikasi baru gagal berjalan atau macet saat startup, versi sebelumnya dipulihkan otomatis.
 * Metadata EXE rilis diperiksa sebelum unduhan dimulai, termasuk ukuran file dan SHA-256.
