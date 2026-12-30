@@ -419,7 +419,7 @@ PINTASAN = [
     "Pemutar: Spasi jeda, panah kiri dan kanan lompat, atas dan bawah volume",
     "Pemutar: D percepat, S perlambat",
     "Pemutar: N antrean atau lagu berikutnya, F favorit, R mode putar",
-    "Pemutar: C rekam karaoke, V kurangi vokal, E equalizer",
+    "Pemutar: C rekam karaoke, V kurangi vokal, E equalizer, 8 efek binaural",
     "Pemutar: K salin tautan, I waktu muat, Ctrl+D download, Backspace ke daftar, Escape tutup",
 ]
 
@@ -1500,6 +1500,7 @@ class Pemutar(wx.Frame):
         self.siap = False
         self.perekam = None
         self.vokal_dikurangi = False
+        self.spatial_audio = False
         self.kecepatan = 1.0
         self.instance = vlc.Instance("--network-caching=150")
         self.player = self.instance.media_player_new()
@@ -1700,17 +1701,18 @@ class Pemutar(wx.Frame):
         else:
             ucap(T("Siaran terputus") if self.url in RADIO else T("Video selesai"))
 
-    def ganti_vokal(self):
-        media = self.player.get_media()
-        if not media:
-            return
-        posisi = self.player.get_time()
-        self.vokal_dikurangi = not self.vokal_dikurangi
+    def bangun_ulang_audio(self, posisi):
+        # Bangun ulang VLC agar filter vokal dan binaural bisa digabung.
         self.player.stop()
         self.player.release()
         opsi = ["--network-caching=150"]
+        filter_audio = []
         if self.vokal_dikurangi:
-            opsi.append("--audio-filter=karaoke")
+            filter_audio.append("karaoke")
+        if self.spatial_audio:
+            filter_audio.append("headphone")
+        if filter_audio:
+            opsi.append("--audio-filter=" + ",".join(filter_audio))
         self.instance = vlc.Instance(*opsi)
         self.player = self.instance.media_player_new()
         self.player.set_hwnd(self.layar.GetHandle())
@@ -1720,7 +1722,23 @@ class Pemutar(wx.Frame):
         pasang_equalizer(self.player, nilai_eq())
         wx.CallLater(800, self.player.set_time, max(0, posisi))
         wx.CallLater(800, self.pastikan_suara)
+
+    def ganti_vokal(self):
+        if not self.player.get_media():
+            return
+        posisi = self.player.get_time()
+        self.vokal_dikurangi = not self.vokal_dikurangi
+        self.bangun_ulang_audio(posisi)
         ucap(T("Vokal dikurangi") if self.vokal_dikurangi else T("Vokal normal"))
+
+    def ganti_8d(self):
+        if not self.player.get_media():
+            ucap(T("Video belum mulai."))
+            return
+        posisi = self.player.get_time()
+        self.spatial_audio = not self.spatial_audio
+        self.bangun_ulang_audio(posisi)
+        ucap("Efek 8D binaural aktif" if self.spatial_audio else "Efek 8D binaural nonaktif")
 
     def pastikan_suara(self):
         if not self.tutup_sudah:
@@ -1798,6 +1816,8 @@ class Pemutar(wx.Frame):
             atur_equalizer(self, self.player)
         elif k == ord("V"):
             self.ganti_vokal()
+        elif k == ord("8") and not e.ControlDown() and not e.AltDown():
+            self.ganti_8d()
         elif k == ord("K"):
             salin_tautan(self.url)
         elif k == ord("I"):
