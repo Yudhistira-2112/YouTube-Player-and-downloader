@@ -23,17 +23,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # Nomor terbesar yang sudah dirilis, lalu naik satu di belakang
           $tags = gh release list --limit 200 --json tagName --jq '.[].tagName'
           if ($LASTEXITCODE -ne 0) { throw "Gagal membaca daftar rilis" }
           $lama = $tags | Where-Object { $_ -match '^v\d+\.\d+' } |
             ForEach-Object { [version]($_ -replace '^v(\d+\.\d+).*', '$1') } |
             Sort-Object | Select-Object -Last 1
-          # VERSI.txt hanya dipakai kalau lebih besar, misalnya mau loncat ke 11.0
           $baru = [version](Get-Content VERSI.txt -First 1).Trim()
           if ($lama -and $baru -le $lama) { $baru = [version]::new($lama.Major, $lama.Minor + 1) }
           $v = "v$baru"
-          "VERSI = '$v'`nREPO = '$env:GITHUB_REPOSITORY'" | Set-Content versi.py -Encoding ascii
+          ("VERSI = '$v'" + [char]10 + "REPO = '$env:GITHUB_REPOSITORY'") | Set-Content versi.py -Encoding ascii
           "RILIS=$v" | Add-Content $env:GITHUB_ENV
           exit 0
       - name: Build
@@ -42,15 +40,36 @@ jobs:
       - name: Beri nomor pada catatan versi
         shell: pwsh
         run: |
+          git fetch origin main
+          if ($LASTEXITCODE -ne 0) { throw "Gagal mengambil branch main terbaru" }
+          git rebase origin/main
+          if ($LASTEXITCODE -ne 0) { throw "Gagal menyelaraskan branch sebelum mengubah CHANGELOG.md" }
+
           $isi = Get-Content CHANGELOG.md -Raw
           $jadi = $isi -replace '(?m)^Versi Baru(?=\r?$)', "Versi $($env:RILIS.TrimStart('v'))"
           if ($jadi -cne $isi) {
             Set-Content CHANGELOG.md $jadi -NoNewline
             git config user.name "github-actions[bot]"
             git config user.email "github-actions[bot]@users.noreply.github.com"
-            git commit -m "Catatan $env:RILIS" CHANGELOG.md
-            git push
-            if ($LASTEXITCODE -ne 0) { throw "Gagal menyimpan CHANGELOG.md" }
+            git add CHANGELOG.md
+            git commit -m "Catatan $env:RILIS"
+            if ($LASTEXITCODE -ne 0) { throw "Gagal membuat commit CHANGELOG.md" }
+
+            $terkirim = $false
+            for ($percobaan = 1; $percobaan -le 3; $percobaan++) {
+              git push origin HEAD:main
+              if ($LASTEXITCODE -eq 0) {
+                $terkirim = $true
+                break
+              }
+              if ($percobaan -lt 3) {
+                git fetch origin main
+                if ($LASTEXITCODE -ne 0) { throw "Gagal mengambil main saat percobaan ulang" }
+                git rebase origin/main
+                if ($LASTEXITCODE -ne 0) { throw "Konflik saat menyelaraskan CHANGELOG.md dengan main" }
+              }
+            }
+            if (-not $terkirim) { throw "Gagal push CHANGELOG.md setelah 3 percobaan" }
           }
       - name: Terbitkan rilis
         shell: pwsh
