@@ -1,4 +1,4 @@
-Versi Baru
+Versi 10.5
 
 * Equalizer punya tiga pilihan: Mati, Bawaan (Full Bass), dan Custom.
 * Setelan custom bisa disimpan sebagai file .equ dan dibuka lagi.
