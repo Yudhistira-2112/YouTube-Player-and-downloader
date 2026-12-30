@@ -454,7 +454,7 @@ MENU[-1:-1] = [(T("Lihat antrean"), "lihat_antrean"), (T("Favorit"), "favorit"),
 
 class Utama(wx.Frame):
     def __init__(self):
-        super().__init__(None, title=T("Pemutar YouTube"), size=(800, 600))
+        super().__init__(None, title=T("Pemutar YouTube") + " " + VERSI, size=(800, 600))
         self.folder = ATUR["folder"]
         self.tumpukan = []
         self.pemutar = None
@@ -555,7 +555,12 @@ class Utama(wx.Frame):
                         'set COBA=0\n'
                         ':ulang\n'
                         'ping -n 3 127.0.0.1 >nul\n'
-                        'move /Y "%EXE_BARU%" "%EXE_LAMA%" >nul && goto buka\n'
+                        'echo Percobaan %COBA%, %DATE% %TIME% >>"%LOG%"\n'
+                        # exe yang masih terkunci tetap bisa diganti namanya
+                        'del "%EXE_LAMA%.lama" >nul 2>&1\n'
+                        'move /Y "%EXE_LAMA%" "%EXE_LAMA%.lama" >>"%LOG%" 2>&1\n'
+                        'move /Y "%EXE_BARU%" "%EXE_LAMA%" >>"%LOG%" 2>&1 && goto buka\n'
+                        'if not exist "%EXE_LAMA%" move /Y "%EXE_LAMA%.lama" "%EXE_LAMA%" >nul 2>&1\n'
                         'set /a COBA+=1\n'
                         'if %COBA% LSS 30 goto ulang\n'
                         'del "%EXE_BARU%"\n'
@@ -563,12 +568,20 @@ class Utama(wx.Frame):
                         ':buka\n'
                         'start "" "%EXE_LAMA%"\n'
                         'del "%~f0"\n')
-            env = dict(os.environ, EXE_BARU=baru, EXE_LAMA=exe,
+            os.makedirs(FOLDER_DATA, exist_ok=True)
+            log = os.path.join(FOLDER_DATA, "update.log")
+            with open(log, "w", encoding="utf-8") as f:
+                f.write("Versi lama %s, versi baru %s\n%s\n" % (VERSI, rilis["tag_name"], exe))
+            env = dict(os.environ, EXE_BARU=baru, EXE_LAMA=exe, LOG=log,
                        PYINSTALLER_RESET_ENVIRONMENT="1")
             subprocess.Popen(["cmd", "/c", skrip], env=env,
                              creationflags=subprocess.CREATE_NO_WINDOW)
             self.tanpa_tanya = True
             self.Close()
+            # Kalau proses masih menggantung, exe tetap terkunci: paksa keluar
+            paksa = threading.Timer(5, os._exit, (0,))
+            paksa.daemon = True
+            paksa.start()
 
         ProgresUpdate(self, alamat, baru, ukuran, sidik, selesai)
 
@@ -800,6 +813,7 @@ class Utama(wx.Frame):
     def awal(self):
         if os.environ.pop("GAGAL_UPDATE", ""):
             wx.MessageBox(T("Pembaruan gagal dipasang. Aplikasi lama dibuka kembali."),
+                          + "\n" + os.path.join(FOLDER_DATA, "update.log"),
                           T("Gagal"), wx.OK, self)
         self.cek_clipboard()
         if ATUR["cek_update"]:
