@@ -70,7 +70,7 @@ class UpdateFlowTests(unittest.TestCase):
                 def wait(self, timeout=None):
                     return 0
 
-            def launch(command, cwd=None, env=None):
+            def launch(command, cwd=None, env=None, creationflags=0):
                 Path(env["PEMUTAR_UPDATE_MARKER"]).write_text("v10.11", encoding="utf-8")
                 return HealthyProcess()
 
