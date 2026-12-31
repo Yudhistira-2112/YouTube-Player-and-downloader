@@ -149,7 +149,7 @@ class UpdateFileValidationTests(unittest.TestCase):
             cookie = struct.pack(
                 "!8sIIII64s", b"MEI\\014\\013\\012\\013\\016",
                 package_length, package_length, 10, 312,
-                b"python312.dll".ljust(64, b"\\0"))
+                b"python312.dll".ljust(64, b"\0"))
             staged.write_bytes(payload + cookie)
             with self.assertRaisesRegex(ValueError, "Arsip PyInstaller"):
                 update_helper.validate_pe(staged)
