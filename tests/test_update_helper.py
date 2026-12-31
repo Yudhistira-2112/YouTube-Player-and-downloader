@@ -2,6 +2,7 @@ import os
 from pathlib import Path
 import tempfile
 import unittest
+from unittest import mock
 
 import update_helper
 
@@ -44,6 +45,66 @@ class SafePathTests(unittest.TestCase):
             staged.write_bytes(b"new")
             with self.assertRaises(FileNotFoundError):
                 update_helper.safe_paths(exe, staged)
+
+
+@unittest.skipUnless(os.name == "nt", "Simulasi updater membutuhkan Windows")
+class UpdateFlowTests(unittest.TestCase):
+    def make_files(self, folder):
+        exe = Path(folder) / "PemutarYouTube.exe"
+        staged = Path(folder) / "PemutarYouTube.exe.baru"
+        exe.write_bytes(b"old-version")
+        staged.write_bytes(b"new-version")
+        return exe, staged
+
+    def test_success_keeps_new_exe_and_removes_backup(self):
+        with tempfile.TemporaryDirectory() as folder:
+            exe, staged = self.make_files(folder)
+
+            class HealthyProcess:
+                def poll(self):
+                    return None
+
+                def terminate(self):
+                    pass
+
+                def wait(self, timeout=None):
+                    return 0
+
+            def launch(command, cwd=None, env=None):
+                Path(env["PEMUTAR_UPDATE_MARKER"]).write_text("v10.11", encoding="utf-8")
+                return HealthyProcess()
+
+            with mock.patch.object(update_helper, "wait_for_process"), \
+                 mock.patch.object(update_helper.subprocess, "Popen", side_effect=launch):
+                result = update_helper.run_update(os.getpid(), exe, staged, "v10.11", 1)
+
+            self.assertEqual(result, 0)
+            self.assertEqual(exe.read_bytes(), b"new-version")
+            self.assertFalse(Path(str(exe) + ".lama").exists())
+
+    def test_failed_startup_restores_old_exe(self):
+        with tempfile.TemporaryDirectory() as folder:
+            exe, staged = self.make_files(folder)
+
+            class ExitedProcess:
+                def poll(self):
+                    return 1
+
+            launches = []
+
+            def launch(command, cwd=None, env=None):
+                launches.append((command, env))
+                return ExitedProcess()
+
+            with mock.patch.object(update_helper, "wait_for_process"), \
+                 mock.patch.object(update_helper.subprocess, "Popen", side_effect=launch):
+                result = update_helper.run_update(os.getpid(), exe, staged, "v10.11", 1)
+
+            self.assertEqual(result, 2)
+            self.assertEqual(exe.read_bytes(), b"old-version")
+            self.assertEqual(Path(str(exe) + ".gagal").read_bytes(), b"new-version")
+            self.assertEqual(len(launches), 2)
+            self.assertEqual(launches[1][1]["GAGAL_UPDATE"], "1")
 
 
 if __name__ == "__main__":
