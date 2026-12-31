@@ -1,12 +1,31 @@
-"""Helper updater terpisah untuk mengganti EXE Windows dengan rollback."""
+"""Helper updater terpisah untuk mengganti EXE Windows dengan rollback aman."""
 import argparse
 import ctypes
+import hashlib
 import os
 from pathlib import Path
 import subprocess
+import struct
 import sys
 import tempfile
 import time
+import traceback
+import uuid
+
+
+def log_path():
+    root = Path(os.environ.get("LOCALAPPDATA") or tempfile.gettempdir())
+    return root / "PemutarYouTube" / "update.log"
+
+
+def write_log(exe, message):
+    try:
+        path = log_path()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("a", encoding="utf-8") as stream:
+            stream.write(time.strftime("%Y-%m-%d %H:%M:%S") + " " + str(message) + "\n")
+    except Exception:
+        pass
 
 
 def wait_for_process(pid, timeout=120):
@@ -21,7 +40,6 @@ def wait_for_process(pid, timeout=120):
     handle = kernel32.OpenProcess(0x00100000, False, pid)
     if not handle:
         error = ctypes.get_last_error()
-        # ERROR_INVALID_PARAMETER berarti PID sudah tidak ada.
         if error == 87:
             return
         raise ctypes.WinError(error)
@@ -47,36 +65,73 @@ def safe_paths(exe_arg, staged_arg):
     return exe, staged
 
 
-def write_log(exe, message):
+def validate_pe(path):
+    """Tolak file kosong/unduhan parsial sebelum EXE lama disentuh."""
+    path = Path(path)
+    size = path.stat().st_size
+    if size < 1024:
+        raise ValueError("File update terlalu kecil, kemungkinan unduhan tidak lengkap.")
+    with path.open("rb") as stream:
+        if stream.read(2) != b"MZ":
+            raise ValueError("File update bukan executable Windows yang valid (header MZ tidak ditemukan).")
+        stream.seek(-88, os.SEEK_END)
+        cookie = stream.read(88)
     try:
-        log = Path(os.environ.get("LOCALAPPDATA", tempfile.gettempdir())) / "PemutarYouTube" / "update.log"
-        log.parent.mkdir(parents=True, exist_ok=True)
-        with log.open("a", encoding="utf-8") as stream:
-            stream.write(time.strftime("%Y-%m-%d %H:%M:%S") + " " + message + "\n")
-    except OSError:
-        pass
+        magic, package_length, toc_offset, toc_length, _python_version, _python_lib = struct.unpack(
+            "!8sIIII64s", cookie)
+    except struct.error as exc:
+        raise ValueError("Arsip PyInstaller pada file update tidak valid.") from exc
+    if (magic != b"MEI\014\013\012\013\016"
+            or package_length < 88 or package_length > size
+            or toc_offset > package_length - 88
+            or toc_length > package_length - 88 - toc_offset):
+        raise ValueError(
+            "Arsip PyInstaller tidak lengkap atau rusak; file update ditolak sebelum pemasangan.")
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return size, digest.hexdigest()
+
+
+def _launch(exe, env):
+    return subprocess.Popen(
+        [str(exe)], cwd=str(exe.parent), env=env,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
 
 
 def run_update(pid, exe_arg, staged_arg, version, startup_timeout=90):
     exe, staged = safe_paths(exe_arg, staged_arg)
     backup = exe.with_name(exe.name + ".lama")
     failed = exe.with_name(exe.name + ".gagal")
-    marker = Path(tempfile.gettempdir()) / ("PemutarYouTube-helper-" + str(os.getpid()) + ".ok")
-    if backup.exists():
-        raise FileExistsError("Backup lama sudah ada; hentikan agar tidak menimpa cadangan.")
-    wait_for_process(pid)
+    marker = Path(tempfile.gettempdir()) / (
+        "PemutarYouTube-helper-" + str(os.getpid()) + "-" + uuid.uuid4().hex + ".ok")
     moved_old = False
+    installed_new = False
+    proc = None
+
+    write_log(exe, "Updater mulai; target=" + str(exe) + "; versi=" + version)
     try:
+        size, digest = validate_pe(staged)
+        write_log(exe, "Validasi file update lolos; bytes=%d; sha256=%s" % (size, digest))
+        if backup.exists():
+            raise FileExistsError("Backup lama sudah ada; tidak akan ditimpa.")
+        if failed.exists():
+            raise FileExistsError("File update gagal sebelumnya masih ada; tidak akan ditimpa.")
+        wait_for_process(pid)
+        write_log(exe, "Proses aplikasi lama sudah berhenti.")
         os.replace(exe, backup)
         moved_old = True
+        write_log(exe, "EXE lama diamankan sebagai backup.")
         os.replace(staged, exe)
+        installed_new = True
+        write_log(exe, "EXE baru dipasang; menjalankan pemeriksaan startup.")
         env = os.environ.copy()
         env["PYINSTALLER_RESET_ENVIRONMENT"] = "1"
         env["PEMUTAR_UPDATE_MARKER"] = str(marker)
         env.pop("GAGAL_UPDATE", None)
-        if marker.exists():
-            marker.unlink()
-        proc = subprocess.Popen([str(exe)], cwd=str(exe.parent), env=env)
+        proc = _launch(exe, env)
+
         deadline = time.monotonic() + startup_timeout
         healthy = False
         while time.monotonic() < deadline:
@@ -90,43 +145,58 @@ def run_update(pid, exe_arg, staged_arg, version, startup_timeout=90):
             if proc.poll() is not None:
                 break
             time.sleep(0.5)
+
         if healthy:
+            write_log(exe, "Startup aplikasi baru terkonfirmasi sehat.")
             try:
                 backup.unlink()
+                write_log(exe, "Backup versi lama dibersihkan setelah startup sehat.")
             except OSError as exc:
-                write_log(exe, "Startup sehat, backup belum bisa dihapus: " + str(exc))
-            write_log(exe, "Update " + version + " lolos pemeriksaan startup.")
+                write_log(exe, "PERINGATAN: backup masih tersimpan: " + repr(exc))
             return 0
-        if proc.poll() is None:
-            proc.terminate()
+
+        state = "proses aplikasi baru berhenti" if proc.poll() is not None else "batas waktu startup habis"
+        raise RuntimeError("Pemeriksaan startup gagal: " + state)
+
+    except Exception as exc:
+        write_log(exe, "KESALAHAN updater: " + repr(exc))
+        write_log(exe, traceback.format_exc())
+        if proc is not None and proc.poll() is None:
             try:
+                proc.terminate()
                 proc.wait(timeout=8)
-            except subprocess.TimeoutExpired:
-                proc.kill()
-                proc.wait(timeout=5)
-        if exe.exists():
-            os.replace(exe, failed)
-        os.replace(backup, exe)
-        old_env = os.environ.copy()
-        old_env["GAGAL_UPDATE"] = "1"
-        subprocess.Popen([str(exe)], cwd=str(exe.parent), env=old_env)
-        write_log(exe, "Update " + version + " gagal; versi lama dipulihkan.")
-        return 2
-    except Exception:
-        if moved_old and backup.exists():
-            if exe.exists():
+            except Exception:
                 try:
+                    proc.kill()
+                    proc.wait(timeout=5)
+                except Exception as stop_exc:
+                    write_log(exe, "Gagal menghentikan proses versi baru: " + repr(stop_exc))
+
+        if moved_old and backup.exists():
+            try:
+                if exe.exists():
+                    if failed.exists():
+                        raise FileExistsError("Tidak menimpa file .gagal yang sudah ada.")
                     os.replace(exe, failed)
-                except OSError:
-                    # Jangan menimpa backup; biarkan kedua file untuk pemulihan manual.
-                    raise
-            os.replace(backup, exe)
+                    write_log(exe, "EXE baru dipindahkan ke file .gagal.")
+                os.replace(backup, exe)
+                write_log(exe, "ROLLBACK BERHASIL: EXE lama dipulihkan.")
+                old_env = os.environ.copy()
+                old_env["GAGAL_UPDATE"] = "1"
+                _launch(exe, old_env)
+                return 2
+            except Exception as rollback_exc:
+                write_log(exe, "ROLLBACK GAGAL: " + repr(rollback_exc))
+                write_log(exe, traceback.format_exc())
+                raise RuntimeError(
+                    "Update gagal dan rollback otomatis belum berhasil. "
+                    "Jangan hapus file .lama/.gagal; periksa update.log.") from rollback_exc
         raise
     finally:
         try:
             marker.unlink(missing_ok=True)
-        except OSError:
-            pass
+        except OSError as exc:
+            write_log(exe, "Tidak bisa menghapus marker sementara: " + repr(exc))
 
 
 def main():
@@ -139,7 +209,11 @@ def main():
     try:
         return run_update(args.pid, args.exe, args.staged, args.version)
     except Exception as exc:
-        print("Pembaruan gagal: " + str(exc), file=sys.stderr)
+        try:
+            write_log(Path(args.exe), "UPDATER BERHENTI DENGAN ERROR: " + repr(exc))
+            write_log(Path(args.exe), traceback.format_exc())
+        except Exception:
+            pass
         return 1
 
 

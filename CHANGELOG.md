@@ -1,3 +1,8 @@
+Versi 10.13
+
+* Menu Catatan perubahan ditambahkan ke menu utama dan dapat dibaca langsung di aplikasi.
+* Jendela catatan menggunakan teks yang bisa dibaca dan dinavigasi dengan pembaca layar.
+
 Versi 10.11
 
 * Proses pemasangan pembaruan dipindahkan ke helper Windows terpisah agar EXE utama dapat ditutup sebelum diganti.

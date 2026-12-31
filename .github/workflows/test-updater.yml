@@ -26,6 +26,21 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Tentukan versi build uji
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tags = gh release list --limit 200 --json tagName --jq '.[].tagName'
+          if ($LASTEXITCODE -ne 0) { throw "Gagal membaca daftar rilis" }
+          $lama = $tags | Where-Object { $_ -match '^v\d+\.\d+' } |
+            ForEach-Object { [version]($_ -replace '^v(\d+\.\d+).*', '$1') } |
+            Sort-Object | Select-Object -Last 1
+          $baru = [version](Get-Content VERSI.txt -First 1).Trim()
+          if ($lama -and $baru -le $lama) { $baru = [version]::new($lama.Major, $lama.Minor + 1) }
+          $v = "v$baru"
+          ("VERSI = '$v'" + [char]10 + "REPO = '$env:GITHUB_REPOSITORY'") | Set-Content versi.py -Encoding ascii
+          Write-Host "Build uji: $v"
       - name: Pasang VLC
         run: choco install vlc -y
       - name: Tes validasi helper
@@ -38,3 +53,51 @@ jobs:
         run: |
           if (!(Test-Path "PemutarYouTube.exe")) { throw "PemutarYouTube.exe tidak terbentuk" }
           Get-Item "PemutarYouTube.exe" | Select-Object Name, Length
+      - name: Validasi arsip PyInstaller hasil build
+        run: python -c "import update_helper; print(update_helper.validate_pe('PemutarYouTube.exe'))"
+
+      - name: Uji startup EXE hasil build
+        shell: pwsh
+        timeout-minutes: 2
+        run: |
+          $marker = Join-Path $env:TEMP ("PemutarYouTube-smoke-" + [guid]::NewGuid().ToString("N") + ".ok")
+          $env:PEMUTAR_UPDATE_MARKER = $marker
+          $process = $null
+          try {
+            $process = Start-Process -FilePath (Join-Path $PWD "PemutarYouTube.exe") -WorkingDirectory $PWD -PassThru
+            $deadline = (Get-Date).AddSeconds(45)
+            $healthy = $false
+            while ((Get-Date) -lt $deadline) {
+              if (Test-Path $marker) {
+                $value = (Get-Content -Raw $marker).Trim()
+                if ($value.Length -gt 0) {
+                  $healthy = $true
+                  break
+                }
+              }
+              if ($process.HasExited) {
+                throw "EXE berhenti sebelum mengirim tanda startup sehat (exit code: $($process.ExitCode))"
+              }
+              Start-Sleep -Milliseconds 500
+              $process.Refresh()
+            }
+            if (-not $healthy) {
+              throw "EXE tidak mengirim tanda startup sehat dalam 45 detik"
+            }
+            Write-Host "Startup smoke test berhasil; versi aplikasi: $value"
+          }
+          finally {
+            if ($process -and -not $process.HasExited) {
+              Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue
+            }
+            Remove-Item Env:PEMUTAR_UPDATE_MARKER -ErrorAction SilentlyContinue
+            Remove-Item $marker -Force -ErrorAction SilentlyContinue
+          }
+
+      - name: Unggah EXE hasil build
+        uses: actions/upload-artifact@v4
+        with:
+          name: PemutarYouTube-v10.13-uji
+          path: PemutarYouTube.exe
+          if-no-files-found: error
+          retention-days: 14
