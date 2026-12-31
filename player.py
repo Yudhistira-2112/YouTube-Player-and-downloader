@@ -38,8 +38,10 @@ if os.path.isdir(FOLDER_YTDLP):
 try:
     import yt_dlp
 except Exception:
-    # Update rusak: buang dan kembali ke versi bawaan
-    sys.path.remove(FOLDER_YTDLP)
+    # Update rusak: buang dan kembali ke versi bawaan.
+    # Folder hanya dihapus dari sys.path jika memang sebelumnya ditambahkan.
+    if FOLDER_YTDLP in sys.path:
+        sys.path.remove(FOLDER_YTDLP)
     for nama in [n for n in sys.modules if n.startswith("yt_dlp")]:
         del sys.modules[nama]
     shutil.rmtree(FOLDER_YTDLP, ignore_errors=True)

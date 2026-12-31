@@ -47,7 +47,7 @@ if errorlevel 1 goto gagal
 if not exist helper_dist\UpdateHelper.exe goto gagal
 
 echo Membuat file exe utama...
-python -m PyInstaller --noconfirm --onefile --noconsole --name PemutarYouTube --add-binary "helper_dist\UpdateHelper.exe;." --add-binary "ffbin\*;." --add-binary "deno.exe;." --collect-all yt_dlp_ejs --collect-all accessible_output2 --collect-all _sounddevice_data --add-binary "%VLC%\libvlc.dll;vlc" --add-binary "%VLC%\libvlccore.dll;vlc" --add-data "vlcplugins;vlc\plugins" player.py
+python -m PyInstaller --noconfirm --onefile --noconsole --name PemutarYouTube --add-binary "helper_dist\UpdateHelper.exe;." --add-binary "ffbin\*;." --add-binary "deno.exe;." --hidden-import=_overlapped --hidden-import=asyncio.windows_events --hidden-import=asyncio.windows_utils --collect-all yt_dlp_ejs --collect-all accessible_output2 --collect-all _sounddevice_data --add-binary "%VLC%\libvlc.dll;vlc" --add-binary "%VLC%\libvlccore.dll;vlc" --add-data "vlcplugins;vlc\plugins" player.py
 if errorlevel 1 goto gagal
 if not exist dist\PemutarYouTube.exe goto gagal
 
