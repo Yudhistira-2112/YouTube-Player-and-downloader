@@ -144,10 +144,12 @@ class UpdateFileValidationTests(unittest.TestCase):
     def test_rejects_invalid_pyinstaller_archive_bounds(self):
         with tempfile.TemporaryDirectory() as folder:
             staged = Path(folder) / "PemutarYouTube.exe.baru"
-            payload = b"MZ" + b"payload"
+            payload = b"MZ" + (b"payload" * 160)
+            package_length = len(payload) + 88
             cookie = struct.pack(
-        "!8sIIII64s", b"MEI\014\013\012\013\016",
-        package_length, 2, 10, 312, b"python312.dll".ljust(64, b"\0"))
+                "!8sIIII64s", b"MEI\\014\\013\\012\\013\\016",
+                package_length, package_length, 10, 312,
+                b"python312.dll".ljust(64, b"\\0"))
             staged.write_bytes(payload + cookie)
             with self.assertRaisesRegex(ValueError, "Arsip PyInstaller"):
                 update_helper.validate_pe(staged)
