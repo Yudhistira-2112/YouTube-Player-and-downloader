@@ -506,14 +506,14 @@ class Utama(wx.Frame):
             alamat = "https://raw.githubusercontent.com/%s/%s/CHANGELOG.md" % (REPO, VERSI)
             with urllib.request.urlopen(alamat, timeout=15) as r:
                 isi = r.read().decode("utf-8-sig")
-            pola = r"(?ms)^Versi %s\\s*$\\n(.*?)(?=^Versi \\S+\\s*$|\\Z)" % re.escape(VERSI.lstrip("v"))
+            pola = r"(?ms)^Versi %s\s*$\n(.*?)(?=^Versi \S+\s*$|\Z)" % re.escape(VERSI.lstrip("v"))
             cocok = re.search(pola, isi)
             return cocok.group(1).strip() if cocok else T("Catatan perubahan untuk versi ini belum tersedia.")
 
         def selesai(catatan):
             with wx.Dialog(self, title=T("Catatan perubahan") + " " + VERSI,
                            size=(560, 440)) as d:
-                isi = wx.TextCtrl(d, value=VERSI + "\\n\\n" + catatan,
+                isi = wx.TextCtrl(d, value=VERSI + "\n\n" + catatan,
                                   style=wx.TE_MULTILINE | wx.TE_READONLY)
                 tata = wx.BoxSizer(wx.VERTICAL)
                 tata.Add(isi, 1, wx.EXPAND | wx.ALL, 8)
