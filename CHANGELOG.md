@@ -1,9 +1,9 @@
-Pembaruan besar sedang disiapkan pada branch update-besar-2026-12-31. Perubahan ini belum menjadi rilis.
+Versi Baru
 
-* Updater mulai dipindahkan ke helper Windows terpisah agar EXE utama ditutup sebelum file diganti.
-* Helper memvalidasi bahwa EXE dan file sementara berada di folder instalasi yang sama, mempertahankan backup, dan mencoba rollback jika startup versi baru gagal.
-* Tes validasi jalur helper ditambahkan dan dijalankan sebelum proses build.
-* Efek 8D belum dinyatakan diperbaiki. Pengujian binaural pada sumber stereo masih diperlukan.
+* Proses pemasangan pembaruan dipindahkan ke helper Windows terpisah agar EXE utama dapat ditutup sebelum diganti.
+* Helper memvalidasi lokasi dan nama file, menyimpan cadangan versi lama, memeriksa startup versi baru, dan mencoba rollback jika startup gagal.
+* Build Windows menguji helper dan membangun EXE utama agar integrasi helper ikut diverifikasi.
+* Efek 8D masih menggunakan filter headphone VLC. Efek ini belum terbukti memproses sumber stereo atau menghasilkan gerakan audio 360 derajat, sehingga perbaikannya belum diklaim selesai.
 
 Versi 10.10
 
