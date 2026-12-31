@@ -1,10 +1,21 @@
 import os
+import struct
 from pathlib import Path
 import tempfile
 import unittest
 from unittest import mock
 
 import update_helper
+
+
+def make_fake_pyinstaller_exe():
+    payload = b"MZ" + b"synthetic-pyinstaller-payload"
+    cookie_length = 88
+    package_length = len(payload) + cookie_length
+    cookie = struct.pack(
+        "!8sIIII64s", b"MEI\\014\\013\\012\\013\\016",
+        package_length, 2, 10, 312, b"python312.dll".ljust(64, b"\\0"))
+    return payload + cookie
 
 
 @unittest.skipUnless(os.name == "nt", "Pengujian jalur updater membutuhkan Windows")
@@ -53,7 +64,7 @@ class UpdateFlowTests(unittest.TestCase):
         exe = Path(folder) / "PemutarYouTube.exe"
         staged = Path(folder) / "PemutarYouTube.exe.baru"
         exe.write_bytes(b"old-version")
-        staged.write_bytes(b"MZ" + b"new-version" * 200)
+        staged.write_bytes(make_fake_pyinstaller_exe())
         return exe, staged
 
     def test_success_keeps_new_exe_and_removes_backup(self):
@@ -79,7 +90,7 @@ class UpdateFlowTests(unittest.TestCase):
                 result = update_helper.run_update(os.getpid(), exe, staged, "v10.11", 1)
 
             self.assertEqual(result, 0)
-            self.assertEqual(exe.read_bytes(), b"MZ" + b"new-version" * 200)
+            self.assertEqual(exe.read_bytes(), make_fake_pyinstaller_exe())
             self.assertFalse(Path(str(exe) + ".lama").exists())
 
     def test_failed_startup_restores_old_exe(self):
@@ -102,7 +113,7 @@ class UpdateFlowTests(unittest.TestCase):
 
             self.assertEqual(result, 2)
             self.assertEqual(exe.read_bytes(), b"old-version")
-            self.assertEqual(Path(str(exe) + ".gagal").read_bytes(), b"MZ" + b"new-version" * 200)
+            self.assertEqual(Path(str(exe) + ".gagal").read_bytes(), make_fake_pyinstaller_exe())
             self.assertEqual(len(launches), 2)
             self.assertEqual(launches[1][1]["GAGAL_UPDATE"], "1")
 
@@ -123,11 +134,29 @@ class UpdateFileValidationTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "terlalu kecil"):
                 update_helper.validate_pe(staged)
 
-    def test_accepts_mz_file_and_returns_sha256(self):
+    def test_rejects_missing_pyinstaller_archive_cookie(self):
+        with tempfile.TemporaryDirectory() as folder:
+            staged = Path(folder) / "PemutarYouTube.exe.baru"
+            staged.write_bytes(b"MZ" + b"fake-exe-payload" * 100)
+            with self.assertRaisesRegex(ValueError, "Arsip PyInstaller"):
+                update_helper.validate_pe(staged)
+
+    def test_rejects_invalid_pyinstaller_archive_bounds(self):
+        with tempfile.TemporaryDirectory() as folder:
+            staged = Path(folder) / "PemutarYouTube.exe.baru"
+            payload = b"MZ" + b"payload"
+            cookie = struct.pack(
+                "!8sIIII64s", b"MEI\\014\\013\\012\\013\\016",
+                1000000, 2, 10, 312, b"python312.dll".ljust(64, b"\\0"))
+            staged.write_bytes(payload + cookie)
+            with self.assertRaisesRegex(ValueError, "Arsip PyInstaller"):
+                update_helper.validate_pe(staged)
+
+    def test_accepts_valid_pyinstaller_archive_and_returns_sha256(self):
         import hashlib
         with tempfile.TemporaryDirectory() as folder:
             staged = Path(folder) / "PemutarYouTube.exe.baru"
-            payload = b"MZ" + b"test-payload" * 200
+            payload = make_fake_pyinstaller_exe()
             staged.write_bytes(payload)
             size, digest = update_helper.validate_pe(staged)
             self.assertEqual(size, len(payload))
