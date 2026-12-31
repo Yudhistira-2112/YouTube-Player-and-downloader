@@ -428,7 +428,7 @@ PINTASAN = [
 
 MENU = [(T("Cari video"), "Video"), (T("Cari channel"), "Channel"),
         (T("Cari playlist"), "Playlist"), ("YouTube Music", "musik"), ("Karaoke", "karaoke"), ("Equalizer", "eq"), (T("Buka link"), "link"), (T("Dengar radio Indonesia"), "radio_ID"), (T("Dengar radio Malaysia"), "radio_MY"),
-        (T("Pengaturan"), "atur"), (T("Masuk akun YouTube (opsional)"), "masuk"), (T("Kirim umpan balik ke developer"), "umpan"), (T("Cek pembaruan"), "update"), (T("Update yt-dlp"), "ytdlp"), (T("Keluar"), "keluar")]
+        (T("Pengaturan"), "atur"), (T("Masuk akun YouTube (opsional)"), "masuk"), (T("Kirim umpan balik ke developer"), "umpan"), (T("Cek pembaruan"), "update"), (T("Catatan perubahan"), "catatan"), (T("Update yt-dlp"), "ytdlp"), (T("Keluar"), "keluar")]
 MENU[-1:-1] = [(T("Lihat antrean"), "lihat_antrean"), (T("Favorit"), "favorit"),
                (T("Riwayat"), "riwayat"), (T("Daftar pintasan (F1)"), "pintasan")]
 
@@ -496,6 +496,33 @@ class Utama(wx.Frame):
         if ATUR["cek_update"]:
             wx.CallLater(4000, self.cek_update, True)
         wx.CallLater(2500, self.awal)
+
+    def lihat_catatan(self):
+        if not REPO or not getattr(sys, "frozen", False):
+            ucap(T("Catatan perubahan hanya tersedia pada versi GitHub."))
+            return
+
+        def ambil():
+            alamat = "https://raw.githubusercontent.com/%s/%s/CHANGELOG.md" % (REPO, VERSI)
+            with urllib.request.urlopen(alamat, timeout=15) as r:
+                isi = r.read().decode("utf-8-sig")
+            pola = r"(?ms)^Versi %s\\s*$\\n(.*?)(?=^Versi \\S+\\s*$|\\Z)" % re.escape(VERSI.lstrip("v"))
+            cocok = re.search(pola, isi)
+            return cocok.group(1).strip() if cocok else T("Catatan perubahan untuk versi ini belum tersedia.")
+
+        def selesai(catatan):
+            with wx.Dialog(self, title=T("Catatan perubahan") + " " + VERSI,
+                           size=(560, 440)) as d:
+                isi = wx.TextCtrl(d, value=VERSI + "\\n\\n" + catatan,
+                                  style=wx.TE_MULTILINE | wx.TE_READONLY)
+                tata = wx.BoxSizer(wx.VERTICAL)
+                tata.Add(isi, 1, wx.EXPAND | wx.ALL, 8)
+                tata.Add(d.CreateButtonSizer(wx.OK), 0, wx.ALL, 8)
+                d.SetSizer(tata)
+                isi.SetFocus()
+                d.ShowModal()
+
+        di_latar(ambil, selesai, self.gagal)
 
     def cek_update(self, diam=False):
         if not REPO or not getattr(sys, "frozen", False):
@@ -732,6 +759,8 @@ class Utama(wx.Frame):
             self.cek_ytdlp()
         elif jenis == "update":
             self.cek_update()
+        elif jenis == "catatan":
+            self.lihat_catatan()
         elif jenis == "keluar":
             self.Close()
         elif jenis in ("lihat_antrean", "favorit", "riwayat", "pintasan"):
