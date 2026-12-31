@@ -561,95 +561,31 @@ class Utama(wx.Frame):
             return
 
         def selesai():
-            marker = os.path.join(
-                tempfile.gettempdir(),
-                "PemutarYouTube-update-%s.ok" % os.getpid())
-            try:
-                if os.path.exists(marker):
-                    os.remove(marker)
-                pasang_exe(baru, exe)
-                lingkungan = dict(
-                    os.environ,
-                    PYINSTALLER_RESET_ENVIRONMENT="1",
-                    PEMUTAR_UPDATE_MARKER=marker)
-                proses = subprocess.Popen([exe], env=lingkungan)
-            except OSError as e:
+            helper = os.path.join(getattr(sys, "_MEIPASS", os.path.dirname(exe)),
+                                  "UpdateHelper.exe")
+            if not os.path.isfile(helper):
                 try:
-                    lama = exe + ".lama"
-                    if os.path.exists(lama):
-                        if os.path.exists(exe):
-                            os.remove(exe)
-                        os.replace(lama, exe)
-                except OSError as pulih:
-                    catat_update("Rollback setelah gagal menjalankan update gagal: %s" % pulih)
-                catat_update("Gagal memasang %s ke %s: %s" % (rilis["tag_name"], exe, e))
+                    os.remove(baru)
+                except OSError:
+                    pass
+                self.gagal("Helper updater tidak ditemukan. Build ulang aplikasi dari paket terbaru.")
+                return
+            try:
+                # Helper menunggu proses utama berhenti, baru mengganti EXE.
+                subprocess.Popen(
+                    [helper, "--pid", str(os.getpid()), "--exe", exe,
+                     "--staged", baru, "--version", rilis["tag_name"]],
+                    cwd=os.path.dirname(exe),
+                    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            except OSError as e:
+                catat_update("Gagal menjalankan helper updater: %s" % e)
                 self.gagal(T("Pembaruan gagal dipasang.") + "\n" + str(e))
                 return
 
-            catat_update("Menunggu pemeriksaan startup %s" % rilis["tag_name"])
+            catat_update("Helper updater dimulai untuk %s" % rilis["tag_name"])
             self.tanpa_tanya = True
             self.Hide()
-
-            def pantau():
-                batas = time.monotonic() + 60
-                sehat = False
-                while time.monotonic() < batas:
-                    if os.path.isfile(marker):
-                        sehat = True
-                        break
-                    if proses.poll() is not None:
-                        break
-                    time.sleep(0.5)
-
-                if sehat:
-                    try:
-                        os.remove(exe + ".lama")
-                    except OSError:
-                        pass
-                    try:
-                        os.remove(exe + ".gagal")
-                    except OSError:
-                        pass
-                    try:
-                        os.remove(marker)
-                    except OSError:
-                        pass
-                    catat_update("Startup %s berhasil; backup versi lama dibersihkan" % rilis["tag_name"])
-                    wx.CallAfter(self.Destroy)
-                    return
-
-                # Versi baru gagal startup atau macet. Hentikan sebelum memulihkan EXE lama.
-                try:
-                    if proses.poll() is None:
-                        proses.terminate()
-                        try:
-                            proses.wait(timeout=8)
-                        except subprocess.TimeoutExpired:
-                            proses.kill()
-                            proses.wait(timeout=5)
-                    lama = exe + ".lama"
-                    if not os.path.isfile(lama):
-                        raise OSError("Backup EXE lama tidak ditemukan.")
-                    gagal = exe + ".gagal"
-                    try:
-                        os.remove(gagal)
-                    except OSError:
-                        pass
-                    if os.path.exists(exe):
-                        os.replace(exe, gagal)
-                    os.replace(lama, exe)
-                    try:
-                        os.remove(marker)
-                    except OSError:
-                        pass
-                    subprocess.Popen([exe], env=dict(os.environ))
-                    catat_update("Rollback berhasil untuk %s; versi lama dijalankan kembali" % rilis["tag_name"])
-                    wx.CallAfter(self.Destroy)
-                except Exception as e:
-                    catat_update("Rollback gagal untuk %s: %s" % (rilis["tag_name"], e))
-                    wx.CallAfter(self.tampilkan_gagal_pemulihan, str(e))
-
-            threading.Thread(target=pantau, daemon=True).start()
+            wx.CallAfter(self.Close)
 
         ProgresUpdate(self, alamat, baru, ukuran, sidik, selesai)
 
