@@ -80,7 +80,7 @@ def validate_pe(path):
             "!8sIIII64s", cookie)
     except struct.error as exc:
         raise ValueError("Arsip PyInstaller pada file update tidak valid.") from exc
-    if (magic != b"MEI\\014\\013\\012\\013\\016"
+    if (magic != b"MEI\014\013\012\013\016"
             or package_length < 88 or package_length > size
             or toc_offset > package_length - 88
             or toc_length > package_length - 88 - toc_offset):
