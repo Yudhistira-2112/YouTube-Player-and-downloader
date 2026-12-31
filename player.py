@@ -1903,7 +1903,20 @@ class Pemutar(wx.Frame):
             self.perekam.berhenti()
             self.perekam = None
         self.pantau.Stop()
-        self.player.stop()
+        # Lepaskan resource VLC sebelum PyInstaller membersihkan folder _MEI.
+        # Kegagalan cleanup tidak boleh menghalangi penutupan jendela.
+        try:
+            self.player.stop()
+        except Exception:
+            pass
+        try:
+            self.player.release()
+        except Exception:
+            pass
+        try:
+            self.instance.release()
+        except Exception:
+            pass
         self.induk.pemutar = None
         self.induk.Raise()
         self.induk.daftar.SetFocus()
