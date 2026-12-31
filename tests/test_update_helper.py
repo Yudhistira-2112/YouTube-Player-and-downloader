@@ -13,8 +13,8 @@ def make_fake_pyinstaller_exe():
     cookie_length = 88
     package_length = len(payload) + cookie_length
     cookie = struct.pack(
-        "!8sIIII64s", b"MEI\\014\\013\\012\\013\\016",
-        package_length, 2, 10, 312, b"python312.dll".ljust(64, b"\\0"))
+        "!8sIIII64s", b"MEI\014\013\012\013\016",
+        package_length, 2, 10, 312, b"python312.dll".ljust(64, b"\0"))
     return payload + cookie
 
 
@@ -146,8 +146,8 @@ class UpdateFileValidationTests(unittest.TestCase):
             staged = Path(folder) / "PemutarYouTube.exe.baru"
             payload = b"MZ" + b"payload"
             cookie = struct.pack(
-                "!8sIIII64s", b"MEI\\014\\013\\012\\013\\016",
-                1000000, 2, 10, 312, b"python312.dll".ljust(64, b"\\0"))
+        "!8sIIII64s", b"MEI\014\013\012\013\016",
+        package_length, 2, 10, 312, b"python312.dll".ljust(64, b"\0"))
             staged.write_bytes(payload + cookie)
             with self.assertRaisesRegex(ValueError, "Arsip PyInstaller"):
                 update_helper.validate_pe(staged)
