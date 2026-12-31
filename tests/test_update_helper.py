@@ -92,7 +92,7 @@ class UpdateFlowTests(unittest.TestCase):
 
             launches = []
 
-            def launch(command, cwd=None, env=None):
+            def launch(command, cwd=None, env=None, creationflags=0):
                 launches.append((command, env))
                 return ExitedProcess()
 
