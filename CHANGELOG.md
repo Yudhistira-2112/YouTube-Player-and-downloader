@@ -1,4 +1,4 @@
-Versi Baru
+Versi 10.11
 
 * Proses pemasangan pembaruan dipindahkan ke helper Windows terpisah agar EXE utama dapat ditutup sebelum diganti.
 * Helper memvalidasi lokasi dan nama file, menyimpan cadangan versi lama, memeriksa startup versi baru, dan mencoba rollback jika startup gagal.
