@@ -9,7 +9,7 @@ import update_helper
 
 
 def make_fake_pyinstaller_exe():
-    payload = b"MZ" + b"synthetic-pyinstaller-payload"
+    payload = b"MZ" + b"synthetic-pyinstaller-payload".ljust(1022, b"\0")
     cookie_length = 88
     package_length = len(payload) + cookie_length
     cookie = struct.pack(
