@@ -5,6 +5,7 @@ import hashlib
 import os
 from pathlib import Path
 import subprocess
+import struct
 import sys
 import tempfile
 import time
@@ -72,6 +73,19 @@ def validate_pe(path):
     with path.open("rb") as stream:
         if stream.read(2) != b"MZ":
             raise ValueError("File update bukan executable Windows yang valid (header MZ tidak ditemukan).")
+        stream.seek(-88, os.SEEK_END)
+        cookie = stream.read(88)
+    try:
+        magic, package_length, toc_offset, toc_length, _python_version, _python_lib = struct.unpack(
+            "!8sIIII64s", cookie)
+    except struct.error as exc:
+        raise ValueError("Arsip PyInstaller pada file update tidak valid.") from exc
+    if (magic != b"MEI\\014\\013\\012\\013\\016"
+            or package_length < 88 or package_length > size
+            or toc_offset > package_length - 88
+            or toc_length > package_length - 88 - toc_offset):
+        raise ValueError(
+            "Arsip PyInstaller tidak lengkap atau rusak; file update ditolak sebelum pemasangan.")
     digest = hashlib.sha256()
     with path.open("rb") as stream:
         for chunk in iter(lambda: stream.read(1024 * 1024), b""):
