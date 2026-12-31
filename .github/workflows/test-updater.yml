@@ -33,8 +33,8 @@ jobs:
         run: |
           $tags = gh release list --limit 200 --json tagName --jq '.[].tagName'
           if ($LASTEXITCODE -ne 0) { throw "Gagal membaca daftar rilis" }
-          $lama = $tags | Where-Object { $_ -match '^v\\d+\\.\\d+' } |
-            ForEach-Object { [version]($_ -replace '^v(\\d+\\.\\d+).*', '$1') } |
+          $lama = $tags | Where-Object { $_ -match '^v\d+\.\d+' } |
+            ForEach-Object { [version]($_ -replace '^v(\d+\.\d+).*', '$1') } |
             Sort-Object | Select-Object -Last 1
           $baru = [version](Get-Content VERSI.txt -First 1).Trim()
           if ($lama -and $baru -le $lama) { $baru = [version]::new($lama.Major, $lama.Minor + 1) }
