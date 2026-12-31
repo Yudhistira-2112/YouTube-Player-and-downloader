@@ -1,3 +1,10 @@
+Pembaruan besar sedang disiapkan pada branch update-besar-2026-12-31. Perubahan ini belum menjadi rilis.
+
+* Updater mulai dipindahkan ke helper Windows terpisah agar EXE utama ditutup sebelum file diganti.
+* Helper memvalidasi bahwa EXE dan file sementara berada di folder instalasi yang sama, mempertahankan backup, dan mencoba rollback jika startup versi baru gagal.
+* Tes validasi jalur helper ditambahkan dan dijalankan sebelum proses build.
+* Efek 8D belum dinyatakan diperbaiki. Pengujian binaural pada sumber stereo masih diperlukan.
+
 Versi 10.10
 
 * Updater memeriksa startup versi baru sebelum menghapus cadangan EXE lama. Jika aplikasi baru gagal berjalan atau macet saat startup, versi sebelumnya dipulihkan otomatis.
