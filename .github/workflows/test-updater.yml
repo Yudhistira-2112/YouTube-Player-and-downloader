@@ -26,6 +26,21 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Tentukan versi build uji
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tags = gh release list --limit 200 --json tagName --jq '.[].tagName'
+          if ($LASTEXITCODE -ne 0) { throw "Gagal membaca daftar rilis" }
+          $lama = $tags | Where-Object { $_ -match '^v\\d+\\.\\d+' } |
+            ForEach-Object { [version]($_ -replace '^v(\\d+\\.\\d+).*', '$1') } |
+            Sort-Object | Select-Object -Last 1
+          $baru = [version](Get-Content VERSI.txt -First 1).Trim()
+          if ($lama -and $baru -le $lama) { $baru = [version]::new($lama.Major, $lama.Minor + 1) }
+          $v = "v$baru"
+          ("VERSI = '$v'" + [char]10 + "REPO = '$env:GITHUB_REPOSITORY'") | Set-Content versi.py -Encoding ascii
+          Write-Host "Build uji: $v"
       - name: Pasang VLC
         run: choco install vlc -y
       - name: Tes validasi helper
@@ -78,3 +93,11 @@ jobs:
             Remove-Item Env:PEMUTAR_UPDATE_MARKER -ErrorAction SilentlyContinue
             Remove-Item $marker -Force -ErrorAction SilentlyContinue
           }
+
+      - name: Unggah EXE hasil build
+        uses: actions/upload-artifact@v4
+        with:
+          name: PemutarYouTube-v10.13-uji
+          path: PemutarYouTube.exe
+          if-no-files-found: error
+          retention-days: 14
