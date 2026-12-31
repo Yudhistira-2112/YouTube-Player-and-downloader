@@ -20,7 +20,8 @@ if getattr(sys, "_MEIPASS", None):
     os.environ["PYTHON_VLC_LIB_PATH"] = os.path.join(folder_vlc, "libvlc.dll")
     os.environ["PYTHON_VLC_MODULE_PATH"] = folder_vlc
     os.environ["VLC_PLUGIN_PATH"] = os.path.join(folder_vlc, "plugins")
-    os.add_dll_directory(folder_vlc)
+    # Pertahankan handle agar direktori DLL VLC tetap terdaftar selama aplikasi berjalan.
+    _VLC_DLL_DIRECTORY = os.add_dll_directory(folder_vlc)
 
 import shutil
 import zipfile
