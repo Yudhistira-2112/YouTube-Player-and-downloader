@@ -67,6 +67,7 @@ def safe_paths(exe_arg, staged_arg):
 
 def validate_pe(path):
     """Tolak file kosong/unduhan parsial sebelum EXE lama disentuh."""
+    path = Path(path)
     size = path.stat().st_size
     if size < 1024:
         raise ValueError("File update terlalu kecil, kemungkinan unduhan tidak lengkap.")
