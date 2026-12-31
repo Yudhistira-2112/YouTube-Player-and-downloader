@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - "update_helper.py"
+      - "build exe.bat"
       - "tests/**"
       - ".github/workflows/test-updater.yml"
   push:
@@ -24,3 +25,8 @@ jobs:
           python-version: "3.12"
       - name: Tes validasi helper
         run: python -m unittest discover -s tests -v
+      - name: Build helper updater
+        run: |
+          python -m pip install --upgrade pyinstaller
+          python -m PyInstaller --noconfirm --onefile --noconsole --name UpdateHelper --distpath helper_dist --workpath helper_build --specpath helper_spec update_helper.py
+          if (!(Test-Path "helper_dist/UpdateHelper.exe")) { throw "UpdateHelper.exe tidak terbentuk" }
