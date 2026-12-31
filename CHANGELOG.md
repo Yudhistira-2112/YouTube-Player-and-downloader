@@ -1,3 +1,10 @@
+Versi Baru
+
+* Proses pemasangan pembaruan dipindahkan ke helper Windows terpisah agar EXE utama dapat ditutup sebelum diganti.
+* Helper memvalidasi lokasi dan nama file, menyimpan cadangan versi lama, memeriksa startup versi baru, dan mencoba rollback jika startup gagal.
+* Build Windows menguji helper dan membangun EXE utama agar integrasi helper ikut diverifikasi.
+* Efek 8D masih menggunakan filter headphone VLC. Efek ini belum terbukti memproses sumber stereo atau menghasilkan gerakan audio 360 derajat, sehingga perbaikannya belum diklaim selesai.
+
 Versi 10.10
 
 * Updater memeriksa startup versi baru sebelum menghapus cadangan EXE lama. Jika aplikasi baru gagal berjalan atau macet saat startup, versi sebelumnya dipulihkan otomatis.

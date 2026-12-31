@@ -38,13 +38,25 @@ if exist vlcplugins rmdir /S /Q vlcplugins
 robocopy "%VLC%\plugins" vlcplugins /E /XD gui lua visualization control services_discovery stream_out mux access_output video_splitter /XF plugins.dat >nul
 if errorlevel 8 goto gagal
 
-echo Membuat file exe...
-python -m PyInstaller --noconfirm --onefile --noconsole --name PemutarYouTube --add-binary "ffbin\*;." --add-binary "deno.exe;." --collect-all yt_dlp_ejs --collect-all accessible_output2 --collect-all _sounddevice_data --add-binary "%VLC%\libvlc.dll;vlc" --add-binary "%VLC%\libvlccore.dll;vlc" --add-data "vlcplugins;vlc\plugins" player.py
+echo Membuat helper updater...
+if exist helper_dist rmdir /S /Q helper_dist
+if exist helper_build rmdir /S /Q helper_build
+if exist helper_spec rmdir /S /Q helper_spec
+python -m PyInstaller --noconfirm --onefile --noconsole --name UpdateHelper --distpath helper_dist --workpath helper_build --specpath helper_spec update_helper.py
+if errorlevel 1 goto gagal
+if not exist helper_dist\UpdateHelper.exe goto gagal
+
+echo Membuat file exe utama...
+python -m PyInstaller --noconfirm --onefile --noconsole --name PemutarYouTube --add-binary "helper_dist\UpdateHelper.exe;." --add-binary "ffbin\*;." --add-binary "deno.exe;." --collect-all yt_dlp_ejs --collect-all accessible_output2 --collect-all _sounddevice_data --add-binary "%VLC%\libvlc.dll;vlc" --add-binary "%VLC%\libvlccore.dll;vlc" --add-data "vlcplugins;vlc\plugins" player.py
+if errorlevel 1 goto gagal
 if not exist dist\PemutarYouTube.exe goto gagal
 
 copy /Y dist\PemutarYouTube.exe PemutarYouTube.exe >nul
 rmdir /S /Q build
 rmdir /S /Q dist
+rmdir /S /Q helper_dist
+rmdir /S /Q helper_build
+rmdir /S /Q helper_spec
 del /Q PemutarYouTube.spec
 echo Selesai. PemutarYouTube.exe ada di folder ini.
 pause

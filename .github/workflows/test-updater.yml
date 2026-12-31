@@ -1,0 +1,40 @@
+name: Tes updater dan build aplikasi
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "update_helper.py"
+      - "build exe.bat"
+      - "player.py"
+      - "tests/**"
+      - ".github/workflows/test-updater.yml"
+  push:
+    branches: [main]
+    paths:
+      - "update_helper.py"
+      - "build exe.bat"
+      - "player.py"
+      - "tests/**"
+      - ".github/workflows/test-updater.yml"
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Pasang VLC
+        run: choco install vlc -y
+      - name: Tes validasi helper
+        run: python -m unittest discover -s tests -v
+      - name: Build aplikasi dan helper updater
+        shell: cmd
+        run: call "build exe.bat" < nul
+      - name: Pastikan EXE utama terbentuk
+        shell: pwsh
+        run: |
+          if (!(Test-Path "PemutarYouTube.exe")) { throw "PemutarYouTube.exe tidak terbentuk" }
+          Get-Item "PemutarYouTube.exe" | Select-Object Name, Length
