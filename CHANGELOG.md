@@ -1,3 +1,8 @@
+Versi 10.12
+
+* Pemeriksaan yt-dlp otomatis saat startup tidak lagi menampilkan tawaran update berulang. Pembaruan yt-dlp tetap dapat diperiksa dan dipasang secara manual dari menu.
+* Nomor versi sumber diselaraskan ke 10.12 agar workflow rilis tidak memulai dari nilai lama 10.3.
+
 Versi 10.11
 
 * Proses pemasangan pembaruan dipindahkan ke helper Windows terpisah agar EXE utama dapat ditutup sebelum diganti.

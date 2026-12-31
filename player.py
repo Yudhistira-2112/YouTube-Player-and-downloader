@@ -912,6 +912,11 @@ class Utama(wx.Frame):
                 if not diam:
                     ucap(T("yt-dlp sudah versi terbaru"))
                 return
+            # Pemeriksaan otomatis saat startup harus benar-benar diam.
+            # Update yt-dlp hanya ditawarkan dari menu manual agar tidak berulang
+            # setiap aplikasi dibuka setelah pengguna menolaknya.
+            if diam:
+                return
             tanya = T("yt-dlp %s tersedia, yang dipakai %s. Update sekarang?") % (baru, VERSI_YTDLP)
             if wx.MessageBox(tanya, "Update yt-dlp", wx.YES_NO, self) != wx.YES:
                 return
