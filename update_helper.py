@@ -111,7 +111,13 @@ def run_update(pid, exe_arg, staged_arg, version, startup_timeout=90):
         write_log(exe, "Update " + version + " gagal; versi lama dipulihkan.")
         return 2
     except Exception:
-        if moved_old and backup.exists() and not exe.exists():
+        if moved_old and backup.exists():
+            if exe.exists():
+                try:
+                    os.replace(exe, failed)
+                except OSError:
+                    # Jangan menimpa backup; biarkan kedua file untuk pemulihan manual.
+                    raise
             os.replace(backup, exe)
         raise
     finally:
