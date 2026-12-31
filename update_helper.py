@@ -1,7 +1,6 @@
 """Helper updater terpisah untuk mengganti EXE Windows dengan rollback."""
 import argparse
 import ctypes
-import hashlib
 import os
 from pathlib import Path
 import subprocess
@@ -21,8 +20,11 @@ def wait_for_process(pid, timeout=120):
     kernel32.CloseHandle.argtypes = [ctypes.c_void_p]
     handle = kernel32.OpenProcess(0x00100000, False, pid)
     if not handle:
-        # Proses mungkin sudah selesai sebelum helper sempat membukanya.
-        return
+        error = ctypes.get_last_error()
+        # ERROR_INVALID_PARAMETER berarti PID sudah tidak ada.
+        if error == 87:
+            return
+        raise ctypes.WinError(error)
     try:
         result = kernel32.WaitForSingleObject(handle, int(timeout * 1000))
         if result != 0:
