@@ -38,3 +38,5 @@ jobs:
         run: |
           if (!(Test-Path "PemutarYouTube.exe")) { throw "PemutarYouTube.exe tidak terbentuk" }
           Get-Item "PemutarYouTube.exe" | Select-Object Name, Length
+      - name: Validasi arsip PyInstaller hasil build
+        run: python -c "import update_helper; print(update_helper.validate_pe('PemutarYouTube.exe'))"
