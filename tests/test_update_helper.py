@@ -36,6 +36,15 @@ class SafePathTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 update_helper.safe_paths(exe, staged)
 
+    def test_rejects_directory_instead_of_executable(self):
+        with tempfile.TemporaryDirectory() as folder:
+            exe = Path(folder) / "PemutarYouTube.exe"
+            staged = Path(folder) / "PemutarYouTube.exe.baru"
+            exe.mkdir()
+            staged.write_bytes(b"new")
+            with self.assertRaises(FileNotFoundError):
+                update_helper.safe_paths(exe, staged)
+
 
 if __name__ == "__main__":
     unittest.main()
