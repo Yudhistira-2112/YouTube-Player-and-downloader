@@ -63,7 +63,16 @@ jobs:
           $marker = Join-Path $env:TEMP ("PemutarYouTube-smoke-" + [guid]::NewGuid().ToString("N") + ".ok")
           $env:PEMUTAR_UPDATE_MARKER = $marker
           $process = $null
+          $systemVlc = Join-Path $env:ProgramFiles "VideoLAN\VLC"
+          $hiddenSystemVlc = "$systemVlc.ci-hidden"
+          $systemVlcWasHidden = $false
           try {
+            # Isolasi pengujian dari VLC global yang dipasang untuk proses build.
+            # EXE wajib memuat DLL VLC dari paket internalnya sendiri.
+            if (Test-Path $systemVlc) {
+              Rename-Item -LiteralPath $systemVlc -NewName (Split-Path $hiddenSystemVlc -Leaf)
+              $systemVlcWasHidden = $true
+            }
             $process = Start-Process -FilePath (Join-Path $PWD "PemutarYouTube.exe") -WorkingDirectory $PWD -PassThru
             $deadline = (Get-Date).AddSeconds(45)
             $healthy = $false
@@ -92,6 +101,9 @@ jobs:
             }
             Remove-Item Env:PEMUTAR_UPDATE_MARKER -ErrorAction SilentlyContinue
             Remove-Item $marker -Force -ErrorAction SilentlyContinue
+            if ($systemVlcWasHidden -and (Test-Path $hiddenSystemVlc)) {
+              Rename-Item -LiteralPath $hiddenSystemVlc -NewName (Split-Path $systemVlc -Leaf)
+            }
           }
 
       - name: Unggah EXE hasil build
