@@ -53,7 +53,7 @@ class UpdateFlowTests(unittest.TestCase):
         exe = Path(folder) / "PemutarYouTube.exe"
         staged = Path(folder) / "PemutarYouTube.exe.baru"
         exe.write_bytes(b"old-version")
-        staged.write_bytes(b"new-version")
+        staged.write_bytes(b"MZ" + b"new-version" * 200)
         return exe, staged
 
     def test_success_keeps_new_exe_and_removes_backup(self):
@@ -79,7 +79,7 @@ class UpdateFlowTests(unittest.TestCase):
                 result = update_helper.run_update(os.getpid(), exe, staged, "v10.11", 1)
 
             self.assertEqual(result, 0)
-            self.assertEqual(exe.read_bytes(), b"new-version")
+            self.assertEqual(exe.read_bytes(), b"MZ" + b"new-version" * 200)
             self.assertFalse(Path(str(exe) + ".lama").exists())
 
     def test_failed_startup_restores_old_exe(self):
@@ -102,9 +102,36 @@ class UpdateFlowTests(unittest.TestCase):
 
             self.assertEqual(result, 2)
             self.assertEqual(exe.read_bytes(), b"old-version")
-            self.assertEqual(Path(str(exe) + ".gagal").read_bytes(), b"new-version")
+            self.assertEqual(Path(str(exe) + ".gagal").read_bytes(), b"MZ" + b"new-version" * 200)
             self.assertEqual(len(launches), 2)
             self.assertEqual(launches[1][1]["GAGAL_UPDATE"], "1")
+
+
+
+class UpdateFileValidationTests(unittest.TestCase):
+    def test_rejects_non_pe_before_installation(self):
+        with tempfile.TemporaryDirectory() as folder:
+            staged = Path(folder) / "PemutarYouTube.exe.baru"
+            staged.write_bytes(b"not-an-executable" * 100)
+            with self.assertRaisesRegex(ValueError, "bukan executable"):
+                update_helper.validate_pe(staged)
+
+    def test_rejects_too_small_file(self):
+        with tempfile.TemporaryDirectory() as folder:
+            staged = Path(folder) / "PemutarYouTube.exe.baru"
+            staged.write_bytes(b"MZ")
+            with self.assertRaisesRegex(ValueError, "terlalu kecil"):
+                update_helper.validate_pe(staged)
+
+    def test_accepts_mz_file_and_returns_sha256(self):
+        import hashlib
+        with tempfile.TemporaryDirectory() as folder:
+            staged = Path(folder) / "PemutarYouTube.exe.baru"
+            payload = b"MZ" + b"test-payload" * 200
+            staged.write_bytes(payload)
+            size, digest = update_helper.validate_pe(staged)
+            self.assertEqual(size, len(payload))
+            self.assertEqual(digest, hashlib.sha256(payload).hexdigest())
 
 
 if __name__ == "__main__":
