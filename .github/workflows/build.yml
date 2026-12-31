@@ -37,6 +37,8 @@ jobs:
           ("VERSI = '$v'" + [char]10 + "REPO = '$env:GITHUB_REPOSITORY'") | Set-Content versi.py -Encoding ascii
           "RILIS=$v" | Add-Content $env:GITHUB_ENV
           exit 0
+      - name: Tes helper updater
+        run: python -m unittest discover -s tests -v
       - name: Build
         shell: cmd
         run: call "build exe.bat" < nul
